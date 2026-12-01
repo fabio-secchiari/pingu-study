@@ -66,7 +66,14 @@ body {
 .prose-penguin .callout-attenzione .callout-title, .prose-penguin .callout-warning .callout-title { color: #94640b; }
 .prose-penguin .callout-esempio, .prose-penguin .callout-tip { background: #e9f7f1; border-color: #bfe6d5; }
 .prose-penguin .callout-esempio .callout-title, .prose-penguin .callout-tip .callout-title { color: #24785a; }
-.line-clamp-2 .prose-penguin .katex-display { margin: 0; }
+/* Anteprima compatta della descrizione (2 righe). Niente -webkit-line-clamp: su Safari/iPad
+   il suo vecchio layout (-webkit-box) distribuisce male le parole e lascia buchi tra una e l'altra. */
+.compact-desc { display: block; max-height: 3.3em; overflow: hidden; text-align: left; word-spacing: normal;
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent); mask-image: linear-gradient(to bottom, #000 55%, transparent); }
+.compact-desc .prose-penguin { line-height: 1.65; overflow-wrap: break-word; text-align: left; }
+.compact-desc .prose-penguin > * + * { margin-top: 0; }
+.compact-desc .prose-penguin .katex-display { margin: 0; overflow: hidden; text-align: left; }
+.compact-desc .prose-penguin .katex-display > .katex { text-align: left; }
 
 /* ---------- Animazioni (rispettano "riduci movimento") ---------- */
 @keyframes penguin-wobble { 0%,100% { transform: rotate(0) } 25% { transform: rotate(-6deg) } 75% { transform: rotate(6deg) } }
