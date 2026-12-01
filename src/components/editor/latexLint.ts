@@ -117,7 +117,12 @@ function unmatchedOpenBrace(src: string): number {
 export function checkFormula(src: string, display = false): FormulaError | null {
   if (!src.trim()) return null;
   try {
-    katex.renderToString(src, { ...katexOptions(display), throwOnError: true });
+    // Il testo resta quello originale (così le posizioni degli errori combaciano): solo multline,
+    // che KaTeX non conosce ma noi mostriamo come gather*, va reso valido a parità di lunghezza
+    katex.renderToString(src.replace(/\\(begin|end)\{multline(\*?)\}/g, (_m, be, star) => `\\${be}{gathered}${star ? ' ' : ''}`), {
+      ...katexOptions(display),
+      throwOnError: true,
+    });
     return null;
   } catch (e: any) {
     const raw: string = e?.rawMessage ?? String(e?.message ?? e);

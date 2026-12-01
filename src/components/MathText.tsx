@@ -1,11 +1,11 @@
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import { useMemo } from 'react';
-import { katexOptions, useMacrosVersion } from '../lib/katexMacros';
+import { katexOptions, unnumbered, useMacrosVersion } from '../lib/katexMacros';
 
 function renderLatex(src: string, display: boolean): string {
   try {
-    return katex.renderToString(src, katexOptions(display));
+    return katex.renderToString(unnumbered(src), katexOptions(display));
   } catch {
     return `<code>${src.replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]!))}</code>`;
   }

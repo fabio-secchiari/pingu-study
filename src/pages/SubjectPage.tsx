@@ -143,7 +143,7 @@ function ItemCard({
           {item.title}
         </MathText>
         {item.description && (
-          <div className="text-xs text-ink/60 line-clamp-2 mt-0.5 max-h-10 overflow-hidden">
+          <div className="compact-desc text-xs text-ink/60 mt-0.5">
             <Markdown>{item.description}</Markdown>
           </div>
         )}

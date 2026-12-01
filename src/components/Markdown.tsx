@@ -8,7 +8,7 @@ import 'katex/dist/katex.min.css';
 import { useNavigate } from 'react-router-dom';
 import { db } from '../db';
 import { plain } from '../lib/text';
-import { allMacros, useMacrosVersion } from '../lib/katexMacros';
+import { allMacros, unnumbered, useMacrosVersion } from '../lib/katexMacros';
 
 /* ---------- plugin remark minimali (niente dipendenze extra) ---------- */
 
@@ -135,7 +135,7 @@ interface Props {
 }
 
 function MarkdownImpl({ children, className }: Props) {
-  const src = useMemo(() => normalizeDisplayMath(children ?? ''), [children]);
+  const src = useMemo(() => normalizeDisplayMath(unnumbered(children ?? '')), [children]);
   useMacrosVersion(); // ri-renderizza quando cambiano i comandi personali
   // Oggetto nuovo a ogni render: un \gdef in una nota non resta appiccicato alle altre
   const rehypePlugins: any[] = [[rehypeKatex, { throwOnError: false, strict: false, macros: allMacros() }]];

@@ -130,6 +130,18 @@ export function allMacros(): Record<string, string> {
 }
 
 /**
+ * Come su Obsidian: niente numeri automatici (1), (2)… nelle righe di align, gather ed
+ * equation. Si numera solo dove scrivi \tag{…}. KaTeX invece numera da solo le versioni
+ * senza asterisco, quindi le trasformo in quelle con l'asterisco (che accettano \tag).
+ * multline non esiste in KaTeX: diventa gather*.
+ */
+export function unnumbered(src: string): string {
+  return src
+    .replace(/\\(begin|end)\{multline\*?\}/g, '\\$1{gather*}')
+    .replace(/\\(begin|end)\{(align|alignat|gather|equation)\}/g, '\\$1{$2*}');
+}
+
+/**
  * Opzioni comuni per KaTeX. I macro vengono copiati a ogni chiamata: così un \gdef
  * scritto in una nota non "contamina" le altre.
  */

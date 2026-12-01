@@ -4,7 +4,7 @@ import { EditorView, keymap, placeholder as cmPlaceholder } from '@codemirror/vi
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import katex from 'katex';
-import { katexOptions, useMacrosVersion } from '../../lib/katexMacros';
+import { katexOptions, unnumbered, useMacrosVersion } from '../../lib/katexMacros';
 import { checkFormula, latexLint, relint } from './latexLint';
 import Markdown from '../Markdown';
 import CheatSheet from '../CheatSheet';
@@ -54,7 +54,7 @@ const TOUCH_KEYS: { label: string; body: string }[] = [
 
 function renderKatex(src: string) {
   try {
-    return katex.renderToString(src, katexOptions(false));
+    return katex.renderToString(unnumbered(src), katexOptions(false));
   } catch {
     return '';
   }
