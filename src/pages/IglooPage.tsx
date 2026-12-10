@@ -345,7 +345,7 @@ export default function IglooPage() {
                 )}
               </div>
               {slot === 'evento' ? (
-                <EventShop sessions={sessions} mine={mine} />
+                <EventShop sessions={sessions} mine={mine} partner={partner} />
               ) : (
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                 {[

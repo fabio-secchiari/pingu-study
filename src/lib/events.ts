@@ -75,14 +75,25 @@ export const itemsOf = (inst: EventInstance): readonly SeasonalCosmetic[] =>
 
 export const isSeasonal = (id?: string) => !!id && SEASONAL_COSMETICS.some((c) => c.id === id);
 
-/** Monete di un evento: pomodori fatti nel periodo meno quelle già spese. */
-export function coinsOf(inst: EventInstance, sessions: StudySession[], profile?: Profile) {
-  if (!profile) return { earned: 0, spent: 0, left: 0 };
+/** Monete regalate da `from` a `to` in questa edizione. */
+export const giftedBetween = (inst: EventInstance, from?: Profile, to?: Profile) =>
+  !from || !to
+    ? 0
+    : (from.gifts ?? []).filter((g) => g.event === inst.key && g.to === to.userId).reduce((n, g) => n + g.amount, 0);
+
+/**
+ * Monete di un evento: pomodori fatti nel periodo, più quelle ricevute in regalo,
+ * meno quelle spese e quelle regalate.
+ */
+export function coinsOf(inst: EventInstance, sessions: StudySession[], profile?: Profile, partner?: Profile) {
+  if (!profile) return { earned: 0, spent: 0, given: 0, received: 0, left: 0 };
   const earned = sessions.filter(
     (s) => s.kind === 'pomodoro' && s.userId === profile.userId && s.endedAt >= inst.start && s.endedAt < inst.end
   ).length;
   const spent = (profile.owned ?? []).filter((o) => o.event === inst.key).reduce((n, o) => n + o.paid, 0);
-  return { earned, spent, left: Math.max(0, earned - spent) };
+  const given = (profile.gifts ?? []).filter((g) => g.event === inst.key).reduce((n, g) => n + g.amount, 0);
+  const received = giftedBetween(inst, partner, profile);
+  return { earned, spent, given, received, left: Math.max(0, earned + received - spent - given) };
 }
 
 export const owns = (profile: Profile | undefined, id: string) => !!profile?.owned?.some((o) => o.id === id);

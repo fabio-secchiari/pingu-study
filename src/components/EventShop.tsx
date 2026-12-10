@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { db } from '../db';
 import { cosmeticsOf, type CosmeticSlot, type Profile, type SeasonalCosmetic, type StudySession } from '../types';
-import { activeEvents, coinsOf, daysLeft, itemsOf, owns, type EventInstance } from '../lib/events';
+import { activeEvents, coinsOf, daysLeft, giftedBetween, itemsOf, owns, type EventInstance } from '../lib/events';
 import Penguin from './Penguin';
 
 const coinsText = (inst: EventInstance, n: number) =>
@@ -12,8 +13,9 @@ export function EventBanner({ sessions, mine, partner }: { sessions: StudySessio
     <>
       {activeEvents().map((inst) => {
         const days = daysLeft(inst);
-        const me = coinsOf(inst, sessions, mine);
-        const other = partner ? coinsOf(inst, sessions, partner) : null;
+        const me = coinsOf(inst, sessions, mine, partner);
+        const other = partner ? coinsOf(inst, sessions, partner, mine) : null;
+        const gotFrom = giftedBetween(inst, partner, mine);
         return (
           <div
             key={inst.key}
@@ -28,6 +30,11 @@ export function EventBanner({ sessions, mine, partner }: { sessions: StudySessio
                 Ogni pomodoro vale anche un {inst.def.currency.one} {inst.def.currency.emoji}: spendili per gli accessori in
                 edizione limitata. {days <= 1 ? 'Ultimo giorno!' : `Mancano ${days} giorni.`}
               </p>
+              {partner && gotFrom > 0 && (
+                <p className="text-sm mt-1">
+                  🎁 {partner.name} ti ha regalato <b>{coinsText(inst, gotFrom)}</b>
+                </p>
+              )}
             </div>
             <div className="text-sm text-right tabular-nums">
               {mine && (
@@ -49,7 +56,15 @@ export function EventBanner({ sessions, mine, partner }: { sessions: StudySessio
 }
 
 /** Negozio dell'evento: compra con le monete dell'evento, poi indossa. */
-export default function EventShop({ sessions, mine }: { sessions: StudySession[]; mine: Profile }) {
+export default function EventShop({
+  sessions,
+  mine,
+  partner,
+}: {
+  sessions: StudySession[];
+  mine: Profile;
+  partner?: Profile;
+}) {
   const current = cosmeticsOf(mine);
 
   const wear = (c: SeasonalCosmetic, slot: CosmeticSlot) => {
@@ -58,7 +73,7 @@ export default function EventShop({ sessions, mine }: { sessions: StudySession[]
   };
 
   const buy = async (inst: EventInstance, c: SeasonalCosmetic) => {
-    const { left } = coinsOf(inst, sessions, mine);
+    const { left } = coinsOf(inst, sessions, mine, partner);
     if (left < c.cost || owns(mine, c.id)) return;
     if (!confirm(`Comprare "${c.label}" per ${coinsText(inst, c.cost)}? Resterà tuo per sempre.`)) return;
     await db.profiles.update(mine.id, {
@@ -72,7 +87,7 @@ export default function EventShop({ sessions, mine }: { sessions: StudySession[]
   return (
     <div className="space-y-4">
       {activeEvents().map((inst) => {
-        const coins = coinsOf(inst, sessions, mine);
+        const coins = coinsOf(inst, sessions, mine, partner);
         const items = itemsOf(inst);
         const groups = [...new Set(items.map((c) => c.group))];
         return (
@@ -82,10 +97,20 @@ export default function EventShop({ sessions, mine }: { sessions: StudySession[]
                 Hai <b>{inst.def.currency.emoji} {coins.left}</b> da spendere · {coins.earned} pomodori fatti durante
                 l'evento
               </p>
+              {(coins.received > 0 || coins.given > 0) && (
+                <p className="text-xs text-ink/70">
+                  {coins.received > 0 && `🎁 ${coinsText(inst, coins.received)} ricevuti`}
+                  {coins.received > 0 && coins.given > 0 && ' · '}
+                  {coins.given > 0 && `💝 ${coinsText(inst, coins.given)} regalati`}
+                </p>
+              )}
               <p className="text-xs text-ink/60">
                 Quello che compri resta tuo per sempre. {inst.def.expiry}: mancano {daysLeft(inst)} giorni.
               </p>
             </div>
+            {partner && (
+              <GiftBox inst={inst} sessions={sessions} mine={mine} partner={partner} left={coins.left} />
+            )}
             {groups.map((g) => (
               <div key={g} className="space-y-2">
                 <p className="text-xs font-semibold text-ink/60">{g}</p>
@@ -139,6 +164,115 @@ export default function EventShop({ sessions, mine }: { sessions: StudySession[]
           </div>
         );
       })}
+    </div>
+  );
+}
+
+/** Regala monete dell'evento all'altra persona, per fare una colletta. */
+function GiftBox({
+  inst,
+  sessions,
+  mine,
+  partner,
+  left,
+}: {
+  inst: EventInstance;
+  sessions: StudySession[];
+  mine: Profile;
+  partner: Profile;
+  left: number;
+}) {
+  const [amount, setAmount] = useState(1);
+  const [sent, setSent] = useState('');
+  const theirs = coinsOf(inst, sessions, partner, mine).left;
+  const n = Math.min(Math.max(1, Math.floor(amount) || 1), Math.max(1, left));
+  const cur = inst.def.currency;
+
+  // Accessori che l'altra persona non ha e che con un tuo aiuto potrebbe comprare
+  const reachable = itemsOf(inst)
+    .filter((c) => !owns(partner, c.id) && c.cost > theirs && c.cost - theirs <= left)
+    .sort((a, b) => a.cost - theirs - (b.cost - theirs))
+    .slice(0, 4);
+
+  const give = async (qty: number) => {
+    if (qty < 1 || qty > left) return;
+    if (!confirm(`Regalare ${coinsText(inst, qty)} a ${partner.name}?`)) return;
+    await db.profiles.update(mine.id, {
+      gifts: [...(mine.gifts ?? []), { event: inst.key, to: partner.userId, amount: qty, at: Date.now() }],
+    });
+    setSent(`${coinsText(inst, qty)} ${qty === 1 ? 'regalato' : 'regalati'} a ${partner.name} 💝`);
+    setAmount(1);
+  };
+
+  return (
+    <div className="p-3 rounded-2xl bg-penguin-pink-soft/60 border border-penguin-pink/40 text-sm space-y-2">
+      <p className="font-semibold">
+        🎁 Regala {cur.many} a {partner.name}{' '}
+        <span className="font-normal text-ink/60">
+          (ne ha {cur.emoji} {theirs})
+        </span>
+      </p>
+      {left < 1 ? (
+        <p className="text-xs text-ink/60">Fai qualche pomodoro per avere {cur.many} da regalare.</p>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center rounded-xl bg-white border border-ink/10">
+              <button
+                onClick={() => setAmount(n - 1)}
+                disabled={n <= 1}
+                className="px-2.5 py-1 disabled:opacity-30"
+                aria-label="Meno"
+              >
+                −
+              </button>
+              <input
+                type="number"
+                min={1}
+                max={left}
+                value={n}
+                onChange={(e) => setAmount(Number(e.target.value))}
+                className="w-12 text-center tabular-nums bg-transparent outline-none"
+                aria-label={`Quanti ${cur.many}`}
+              />
+              <button
+                onClick={() => setAmount(n + 1)}
+                disabled={n >= left}
+                className="px-2.5 py-1 disabled:opacity-30"
+                aria-label="Più"
+              >
+                +
+              </button>
+            </div>
+            <button
+              onClick={() => give(n)}
+              className="px-3 py-1.5 rounded-xl bg-penguin-pink-dark text-white font-semibold"
+            >
+              Regala {cur.emoji} {n}
+            </button>
+          </div>
+          {reachable.length > 0 && (
+            <div className="text-xs text-ink/70 space-y-1">
+              <p>Colletta: con un tuo aiuto {partner.name} potrebbe comprare</p>
+              <div className="flex flex-wrap gap-1.5">
+                {reachable.map((c) => (
+                  <button
+                    key={c.id}
+                    onClick={() => give(c.cost - theirs)}
+                    className="flex items-center gap-1 pl-1 pr-2 py-0.5 rounded-full bg-white border border-ink/10"
+                    title={`Regala i ${c.cost - theirs} che mancano`}
+                  >
+                    <Penguin color={partner.color} cosmetics={{ [c.slot]: c.id }} className="w-5 h-6" />
+                    {c.label}: {c.cost - theirs === 1 ? 'ne manca 1' : `ne mancano ${c.cost - theirs}`}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </>
+      )}
+      {sent && <p className="text-xs text-[#2f7a4a]">{sent}</p>}
+      <p className="text-[11px] text-ink/50">Un regalo non si può riprendere indietro.</p>
     </div>
   );
 }

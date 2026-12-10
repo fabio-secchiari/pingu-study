@@ -221,6 +221,15 @@ export interface OwnedCosmetic {
   paid: number;
   at: number;
 }
+/** Monete di un evento regalate all'altra persona (salvate su chi le regala). */
+export interface CoinGift {
+  /** Edizione dell'evento, es. "natale-2026" */
+  event: string;
+  /** userId di chi le riceve */
+  to: string;
+  amount: number;
+  at: number;
+}
 export type Cosmetics = Partial<Record<CosmeticSlot, CosmeticId>>;
 
 /** Vecchio campo a scelta singola (versioni precedenti). */
@@ -247,6 +256,8 @@ export interface Profile extends CloudFields {
   cosmetics?: Cosmetics;
   /** Cosmetici a tempo comprati durante gli eventi */
   owned?: OwnedCosmetic[];
+  /** Monete degli eventi regalate all'altra persona */
+  gifts?: CoinGift[];
   /** Se nel futuro: sta facendo un pomodoro fino a questo istante. */
   studyingUntil?: number;
   studyingSubject?: string;
