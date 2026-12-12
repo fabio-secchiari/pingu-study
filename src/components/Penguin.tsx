@@ -40,8 +40,20 @@ const SLOT_T = {
 const ON_BEAK = new Set(['nasorosso', 'baffi', 'barba', 'guance']);
 /** Ritocchi di singoli accessori (nelle coordinate del pinguino di prima) */
 const ITEM_T: Record<string, string> = {
+  // Cappelli che devono poggiare sulla testa, non affondarci
+  cuffia: 'translate(0 -14)',
+  mago: 'translate(0 -11)',
+  tocco: 'translate(0 -9)',
+  cowboy: 'translate(0 -8)',
+  cilindro: 'translate(0 -8)',
   // Il cinturino segue la pinna inclinata
   orologio: 'rotate(-35 106 100.5)',
+  // Oggetti tenuti proprio in mano (sulla punta della pinna)
+  pesce: 'translate(-12.7 23.5)',
+  matita: 'translate(20 5)',
+  righello: 'translate(17 2.6)',
+  racchetta: 'translate(5 -10)',
+  chitarra: 'translate(20 8)',
 };
 const Tweak = ({ id, children }: { id?: string; children: React.ReactNode }) =>
   id && ITEM_T[id] ? <g transform={ITEM_T[id]}>{children}</g> : <>{children}</>;
@@ -321,7 +333,7 @@ function Face({ id }: { id?: string }) {
     case 'benda':
       return (
         <g>
-          <path d="M18 46 L100 64" stroke={INK} strokeWidth="2.5" />
+          <path d="M27 48 L93 62.5" stroke={INK} strokeWidth="2.5" strokeLinecap="round" />
           <ellipse cx="74" cy="59" rx="10" ry="9" fill={INK} />
         </g>
       );
@@ -337,7 +349,7 @@ function Face({ id }: { id?: string }) {
     case 'maschera':
       return (
         <g>
-          <rect x="12" y="53" width="96" height="7" rx="3" fill="#5A9BD4" />
+          <rect x="27" y="53" width="66" height="7" rx="3" fill="#5A9BD4" />
           <rect x="31" y="47" width="58" height="22" rx="11" fill="#F4A261" stroke={INK} strokeWidth="2.5" />
           <path d="M38 53 q6 -3 12 0" stroke="#fff" strokeWidth="2.5" fill="none" opacity="0.7" />
         </g>
@@ -809,7 +821,9 @@ export default function Penguin({ color = 'blue', cosmetics, accessory, mood = '
       {title && <title>{title}</title>}
       {look.testa && BEHIND_HEAD.has(look.testa) && (
         <g transform={SLOT_T.testa}>
-          <Head id={look.testa} />
+          <Tweak id={look.testa}>
+            <Head id={look.testa} />
+          </Tweak>
         </g>
       )}
       <g transform={BASE} stroke={c.line} strokeWidth="1" strokeLinejoin="round">
@@ -865,7 +879,9 @@ export default function Penguin({ color = 'blue', cosmetics, accessory, mood = '
       {beakOnTop && beak}
       {!(look.testa && BEHIND_HEAD.has(look.testa)) && (
         <g transform={SLOT_T.testa}>
-          <Head id={look.testa} />
+          <Tweak id={look.testa}>
+            <Head id={look.testa} />
+          </Tweak>
         </g>
       )}
       <g transform={SLOT_T.pinna}>
