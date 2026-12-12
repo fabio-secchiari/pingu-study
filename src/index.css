@@ -93,3 +93,6 @@ body {
   main { max-width: none !important; padding: 0 !important; }
   .print-break { break-inside: avoid; }
 }
+
+/* Contorni del pinguino: spessore fisso in pixel, nitidi a ogni dimensione */
+.pg-line * { vector-effect: non-scaling-stroke; }

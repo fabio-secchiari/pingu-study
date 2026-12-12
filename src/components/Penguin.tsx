@@ -13,8 +13,8 @@ interface Props {
 }
 
 const PALETTE = {
-  blue: { body: '#84AFFF', line: '#4F6FAE', shadow: '#9DB3E3' },
-  pink: { body: '#FBC5DD', line: '#9A5F7A', shadow: '#E3B6CB' },
+  blue: { body: '#84AFFF', line: '#5A78B8', shadow: '#9DB3E3' },
+  pink: { body: '#FBC5DD', line: '#B07590', shadow: '#E3B6CB' },
 };
 const BELLY = '#FFFEF4';
 const FEET = '#FBB040';
@@ -798,12 +798,12 @@ export default function Penguin({ color = 'blue', cosmetics, accessory, mood = '
   // Il becco va sopra occhiali e maschere, ma sotto naso rosso, baffi e barba
   const beakOnTop = !(look.viso && ON_BEAK.has(look.viso));
   const beak = (
-    <g transform={BASE}>
+    <g transform={BASE} className="pg-line">
       {/* becco: sorriso aperto, chiuso quando è triste o assonnato */}
       {mood === 'sad' || mood === 'sleepy' ? (
-        <path d="M103.5 83 Q110 78 116.5 83 Q110 89 103.5 83 Z" fill="#F5A93B" stroke="#A8702A" strokeWidth="0.7" />
+        <path d="M103.5 83 Q110 78 116.5 83 Q110 89 103.5 83 Z" fill="#F5A93B" stroke="#A8702A" strokeWidth="0.8" />
       ) : (
-        <g stroke="#A8702A" strokeWidth="0.7" strokeLinejoin="round">
+        <g stroke="#A8702A" strokeWidth="0.8" strokeLinejoin="round">
           <path d="M103.5 79 Q110 75.5 116.5 79 Q116 88.5 110 89 Q104 88.5 103.5 79 Z" fill="#F5A93B" />
           <path d="M105.6 81.6 Q110 80.3 114.4 81.6 Q113.3 86.4 110 86.6 Q106.7 86.4 105.6 81.6 Z" fill="#D9363E" stroke="none" />
         </g>
@@ -826,7 +826,8 @@ export default function Penguin({ color = 'blue', cosmetics, accessory, mood = '
           </Tweak>
         </g>
       )}
-      <g transform={BASE} stroke={c.line} strokeWidth="1" strokeLinejoin="round">
+      {/* pg-line: contorni sempre spessi 1px sullo schermo, così restano netti anche da piccolo */}
+      <g transform={BASE} className="pg-line" stroke={c.line} strokeWidth="1" strokeLinejoin="round">
         {/* ombra e pinne (dietro al corpo) */}
         <ellipse cx="110" cy="202.5" rx="50" ry="4.5" fill={c.shadow} stroke="none" />
         <path d="M72.0 103.0 C70.8 102.6 67.5 107.2 65.0 109.5 C62.5 111.8 59.6 114.2 57.0 116.5 C54.4 118.8 51.8 121.2 49.5 123.5 C47.2 125.8 45.0 128.2 43.0 130.5 C41.0 132.8 39.1 135.3 37.5 137.5 C35.9 139.7 34.4 141.7 33.2 143.5 C32.1 145.3 30.9 147.0 30.6 148.3 C30.3 149.7 30.6 150.9 31.2 151.6 C31.8 152.3 33.0 152.6 34.5 152.3 C36.0 152.0 38.0 150.6 40.0 149.6 C42.0 148.6 44.3 147.3 46.5 146.2 C48.7 145.1 50.9 143.9 53.0 143.0 C55.1 142.1 56.5 143.0 59.0 140.5 C61.5 138.0 65.8 132.8 68.0 128.0 C70.2 123.2 71.8 116.2 72.5 112.0 C73.2 107.8 73.2 103.4 72.0 103.0 Z" fill={c.body} />
