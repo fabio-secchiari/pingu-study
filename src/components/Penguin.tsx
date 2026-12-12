@@ -1,3 +1,4 @@
+import type React from 'react';
 import { cosmeticsOf, type AccessoryId, type Cosmetics } from '../types';
 
 interface Props {
@@ -12,9 +13,50 @@ interface Props {
 }
 
 const PALETTE = {
-  blue: { body: '#7BB8E8', wing: '#5A9BD4' },
-  pink: { body: '#F8BBD0', wing: '#EC7FA9' },
+  blue: { body: '#84AFFF', line: '#4F6FAE', shadow: '#9DB3E3' },
+  pink: { body: '#FBC5DD', line: '#9A5F7A', shadow: '#E3B6CB' },
 };
+const BELLY = '#FFFEF4';
+const FEET = '#FBB040';
+
+/**
+ * Il pinguino è disegnato in coordinate "grandi" (circa 220×220) e poi ridotto
+ * nel riquadro 120×140. Gli accessori sono nati per il pinguino di prima, quindi
+ * ogni zona ha la sua trasformazione che li porta al posto giusto.
+ */
+const BASE = 'matrix(0.75 0 0 0.75 -22.5 -15)';
+const SLOT_T = {
+  /** Cappelli: la cima della testa (prima y=18) ora è più in alto e la testa più stretta */
+  testa: 'translate(60 7) scale(0.8) translate(-60 -18)',
+  /** Occhiali & co.: centro degli occhi da (60,58) a (60,41.3) */
+  occhi: 'translate(60 41.3) scale(1.05) translate(-60 -58)',
+  /** Naso, baffi, barba, guance: il becco da (60,72) a (60,47.3) */
+  becco: 'translate(60 47.3) scale(0.95) translate(-60 -72)',
+  collo: 'translate(60 62) scale(0.8) translate(-60 -90)',
+  /** Gli oggetti in mano: la punta della pinna ora è più in alto */
+  pinna: 'translate(3 -10)',
+};
+/** Accessori del viso che vanno sul becco anziché sugli occhi */
+const ON_BEAK = new Set(['nasorosso', 'baffi', 'barba', 'guance']);
+/** Ritocchi di singoli accessori (nelle coordinate del pinguino di prima) */
+const ITEM_T: Record<string, string> = {
+  // Cappelli che devono poggiare sulla testa, non affondarci
+  cuffia: 'translate(0 -14)',
+  mago: 'translate(0 -11)',
+  tocco: 'translate(0 -9)',
+  cowboy: 'translate(0 -8)',
+  cilindro: 'translate(0 -8)',
+  // Il cinturino segue la pinna inclinata
+  orologio: 'rotate(-35 106 100.5)',
+  // Oggetti tenuti proprio in mano (sulla punta della pinna)
+  pesce: 'translate(-12.7 23.5)',
+  matita: 'translate(20 5)',
+  righello: 'translate(17 2.6)',
+  racchetta: 'translate(5 -10)',
+  chitarra: 'translate(20 8)',
+};
+const Tweak = ({ id, children }: { id?: string; children: React.ReactNode }) =>
+  id && ITEM_T[id] ? <g transform={ITEM_T[id]}>{children}</g> : <>{children}</>;
 
 const INK = '#1B2430';
 
@@ -291,7 +333,7 @@ function Face({ id }: { id?: string }) {
     case 'benda':
       return (
         <g>
-          <path d="M18 46 L100 64" stroke={INK} strokeWidth="2.5" />
+          <path d="M27 48 L93 62.5" stroke={INK} strokeWidth="2.5" strokeLinecap="round" />
           <ellipse cx="74" cy="59" rx="10" ry="9" fill={INK} />
         </g>
       );
@@ -307,7 +349,7 @@ function Face({ id }: { id?: string }) {
     case 'maschera':
       return (
         <g>
-          <rect x="12" y="53" width="96" height="7" rx="3" fill="#5A9BD4" />
+          <rect x="27" y="53" width="66" height="7" rx="3" fill="#5A9BD4" />
           <rect x="31" y="47" width="58" height="22" rx="11" fill="#F4A261" stroke={INK} strokeWidth="2.5" />
           <path d="M38 53 q6 -3 12 0" stroke="#fff" strokeWidth="2.5" fill="none" opacity="0.7" />
         </g>
@@ -753,6 +795,21 @@ function Flipper({ id, mirrored = false }: { id?: string; mirrored?: boolean }) 
 export default function Penguin({ color = 'blue', cosmetics, accessory, mood = 'happy', className, title }: Props) {
   const c = PALETTE[color];
   const look = cosmetics ?? cosmeticsOf({ accessory });
+  // Il becco va sopra occhiali e maschere, ma sotto naso rosso, baffi e barba
+  const beakOnTop = !(look.viso && ON_BEAK.has(look.viso));
+  const beak = (
+    <g transform={BASE}>
+      {/* becco: sorriso aperto, chiuso quando è triste o assonnato */}
+      {mood === 'sad' || mood === 'sleepy' ? (
+        <path d="M103.5 83 Q110 78 116.5 83 Q110 89 103.5 83 Z" fill="#F5A93B" stroke="#A8702A" strokeWidth="0.7" />
+      ) : (
+        <g stroke="#A8702A" strokeWidth="0.7" strokeLinejoin="round">
+          <path d="M103.5 79 Q110 75.5 116.5 79 Q116 88.5 110 89 Q104 88.5 103.5 79 Z" fill="#F5A93B" />
+          <path d="M105.6 81.6 Q110 80.3 114.4 81.6 Q113.3 86.4 110 86.6 Q106.7 86.4 105.6 81.6 Z" fill="#D9363E" stroke="none" />
+        </g>
+      )}
+    </g>
+  );
   return (
     <svg
       viewBox="0 0 120 140"
@@ -762,53 +819,83 @@ export default function Penguin({ color = 'blue', cosmetics, accessory, mood = '
       aria-hidden={title ? undefined : true}
     >
       {title && <title>{title}</title>}
-      {look.testa && BEHIND_HEAD.has(look.testa) && <Head id={look.testa} />}
-      <ellipse cx="60" cy="78" rx="50" ry="60" fill={c.body} />
-      <ellipse cx="60" cy="95" rx="32" ry="40" fill="#FDFDFF" />
-      <ellipse cx="14" cy="90" rx="10" ry="24" fill={c.wing} />
-      <ellipse cx="44" cy="136" rx="12" ry="5" fill="#F4A261" />
-      <ellipse cx="76" cy="136" rx="12" ry="5" fill="#F4A261" />
-
-      {mood === 'sleepy' ? (
-        <g stroke={INK} strokeWidth="3" strokeLinecap="round" fill="none">
-          <path d="M40 58 q6 5 12 0" />
-          <path d="M68 58 q6 5 12 0" />
-        </g>
-      ) : mood === 'love' ? (
-        <g fill="#EC4F8A">
-          <path d="M46 63 l-6-6 a3.5 3.5 0 0 1 6-4 a3.5 3.5 0 0 1 6 4 z" />
-          <path d="M74 63 l-6-6 a3.5 3.5 0 0 1 6-4 a3.5 3.5 0 0 1 6 4 z" />
-        </g>
-      ) : (
-        <g>
-          <circle cx="46" cy="58" r="6" fill={INK} />
-          <circle cx="74" cy="58" r="6" fill={INK} />
-          <circle cx="48" cy="56" r="2" fill="#fff" />
-          <circle cx="76" cy="56" r="2" fill="#fff" />
-          {mood === 'sad' && (
-            <g stroke={INK} strokeWidth="2.5" strokeLinecap="round">
-              <path d="M38 48 l10 3" />
-              <path d="M82 48 l-10 3" />
-            </g>
-          )}
+      {look.testa && BEHIND_HEAD.has(look.testa) && (
+        <g transform={SLOT_T.testa}>
+          <Tweak id={look.testa}>
+            <Head id={look.testa} />
+          </Tweak>
         </g>
       )}
-      <ellipse cx="60" cy="72" rx="8" ry="5" fill="#F4A261" />
-      {look.viso !== 'guance' && (
-        <>
-          <circle cx="34" cy="74" r="8" fill="#F8BBD0" opacity="0.8" />
-          <circle cx="86" cy="74" r="8" fill="#F8BBD0" opacity="0.8" />
-        </>
-      )}
+      <g transform={BASE} stroke={c.line} strokeWidth="1" strokeLinejoin="round">
+        {/* ombra e pinne (dietro al corpo) */}
+        <ellipse cx="110" cy="202.5" rx="50" ry="4.5" fill={c.shadow} stroke="none" />
+        <path d="M72.0 103.0 C70.8 102.6 67.5 107.2 65.0 109.5 C62.5 111.8 59.6 114.2 57.0 116.5 C54.4 118.8 51.8 121.2 49.5 123.5 C47.2 125.8 45.0 128.2 43.0 130.5 C41.0 132.8 39.1 135.3 37.5 137.5 C35.9 139.7 34.4 141.7 33.2 143.5 C32.1 145.3 30.9 147.0 30.6 148.3 C30.3 149.7 30.6 150.9 31.2 151.6 C31.8 152.3 33.0 152.6 34.5 152.3 C36.0 152.0 38.0 150.6 40.0 149.6 C42.0 148.6 44.3 147.3 46.5 146.2 C48.7 145.1 50.9 143.9 53.0 143.0 C55.1 142.1 56.5 143.0 59.0 140.5 C61.5 138.0 65.8 132.8 68.0 128.0 C70.2 123.2 71.8 116.2 72.5 112.0 C73.2 107.8 73.2 103.4 72.0 103.0 Z" fill={c.body} />
+        <path d="M148.0 103.0 C149.2 102.6 152.5 107.2 155.0 109.5 C157.5 111.8 160.4 114.2 163.0 116.5 C165.6 118.8 168.2 121.2 170.5 123.5 C172.8 125.8 175.0 128.2 177.0 130.5 C179.0 132.8 180.9 135.3 182.5 137.5 C184.1 139.7 185.7 141.7 186.8 143.5 C188.0 145.3 189.1 147.0 189.4 148.3 C189.7 149.7 189.5 150.9 188.8 151.6 C188.2 152.3 187.0 152.6 185.5 152.3 C184.0 152.0 182.0 150.6 180.0 149.6 C178.0 148.6 175.7 147.3 173.5 146.2 C171.3 145.1 169.1 143.9 167.0 143.0 C164.9 142.1 163.5 143.0 161.0 140.5 C158.5 138.0 154.2 132.8 152.0 128.0 C149.8 123.2 148.2 116.2 147.5 112.0 C146.8 107.8 146.8 103.4 148.0 103.0 Z" fill={c.body} />
+        {/* corpo */}
+        <path d="M110.0 27.5 C104.7 27.5 98.5 28.6 94.0 29.8 C89.5 31.1 86.1 33.0 83.0 35.0 C79.9 37.0 77.7 39.3 75.5 41.5 C73.3 43.7 71.5 45.8 70.0 48.0 C68.5 50.2 67.5 52.7 66.5 55.0 C65.5 57.3 64.8 59.7 64.3 62.0 C63.8 64.3 63.4 66.7 63.3 69.0 C63.1 71.3 63.2 73.7 63.4 76.0 C63.6 78.3 63.9 80.7 64.3 83.0 C64.7 85.3 65.1 87.8 65.8 90.0 C66.5 92.2 67.5 94.3 68.5 96.5 C69.5 98.7 71.4 100.6 71.5 103.0 C71.6 105.4 70.2 107.8 69.0 111.0 C67.8 114.2 65.9 118.2 64.5 122.0 C63.1 125.8 61.6 130.0 60.5 134.0 C59.4 138.0 58.3 142.3 57.8 146.0 C57.2 149.7 57.1 153.0 57.2 156.0 C57.3 159.0 57.7 161.5 58.3 164.0 C58.9 166.5 59.8 168.7 61.0 171.0 C62.2 173.3 63.8 175.8 65.5 178.0 C67.2 180.2 68.9 182.2 71.0 184.0 C73.1 185.8 75.3 187.5 78.0 188.8 C80.7 190.1 83.7 191.2 87.0 192.0 C90.3 192.8 94.2 193.3 98.0 193.6 C101.8 193.9 106.0 194.0 110.0 194.0 C114.0 194.0 118.2 193.9 122.0 193.6 C125.8 193.3 129.7 192.8 133.0 192.0 C136.3 191.2 139.3 190.1 142.0 188.8 C144.7 187.5 146.9 185.8 149.0 184.0 C151.1 182.2 152.8 180.2 154.5 178.0 C156.2 175.8 157.8 173.3 159.0 171.0 C160.2 168.7 161.1 166.5 161.7 164.0 C162.3 161.5 162.7 159.0 162.8 156.0 C162.9 153.0 162.8 149.7 162.2 146.0 C161.6 142.3 160.6 138.0 159.5 134.0 C158.4 130.0 156.9 125.8 155.5 122.0 C154.1 118.2 152.2 114.2 151.0 111.0 C149.8 107.8 148.4 105.4 148.5 103.0 C148.6 100.6 150.6 98.7 151.5 96.5 C152.4 94.3 153.5 92.2 154.2 90.0 C154.9 87.8 155.3 85.3 155.7 83.0 C156.1 80.7 156.4 78.3 156.6 76.0 C156.8 73.7 156.8 71.3 156.7 69.0 C156.5 66.7 156.2 64.3 155.7 62.0 C155.2 59.7 154.4 57.3 153.5 55.0 C152.6 52.7 151.5 50.2 150.0 48.0 C148.5 45.8 146.7 43.7 144.5 41.5 C142.3 39.3 140.1 37.0 137.0 35.0 C133.9 33.0 130.5 31.1 126.0 29.8 C121.5 28.6 115.3 27.5 110.0 27.5 Z" fill={c.body} />
+        {/* ciuffo */}
+        <path d="M108 29 C106.5 24 110.5 21 113.8 22.3 C116 23.4 115 27 113 29" fill={c.body} />
+        <path d="M115.6 26.4 q3.6 -0.2 3.4 3 M115.4 31 q3.4 0 2.8 3.4" fill="none" strokeWidth="0.9" strokeLinecap="round" />
+        {/* muso e pancia */}
+        <path d="M110.0 57.0 C108.5 57.0 107.2 53.2 105.5 51.5 C103.8 49.8 101.5 48.0 99.5 46.8 C97.5 45.6 95.3 44.7 93.5 44.2 C91.7 43.7 90.2 43.5 88.5 43.7 C86.8 43.9 85.0 44.6 83.5 45.5 C82.0 46.4 80.7 47.7 79.5 49.0 C78.3 50.3 77.4 51.8 76.5 53.5 C75.6 55.2 74.8 57.0 74.0 59.0 C73.2 61.0 72.5 63.2 72.0 65.5 C71.5 67.8 71.0 70.1 70.8 72.5 C70.6 74.9 70.8 77.6 71.0 80.0 C71.2 82.4 71.7 84.8 72.2 87.0 C72.7 89.2 73.3 91.5 74.0 93.5 C74.7 95.5 75.8 97.1 76.5 99.0 C77.2 100.9 78.2 103.0 78.5 105.0 C78.8 107.0 78.7 109.0 78.4 111.0 C78.1 113.0 77.3 115.0 76.5 117.0 C75.7 119.0 74.7 121.0 73.8 123.0 C72.9 125.0 71.9 127.0 71.0 129.0 C70.1 131.0 69.4 132.9 68.6 135.0 C67.8 137.1 67.0 139.2 66.4 141.5 C65.8 143.8 65.2 146.1 64.9 148.5 C64.6 150.9 64.5 153.6 64.5 156.0 C64.5 158.4 64.7 160.8 65.2 163.0 C65.7 165.2 66.4 167.4 67.3 169.5 C68.2 171.6 69.3 173.6 70.8 175.5 C72.2 177.4 73.9 179.3 76.0 181.0 C78.1 182.7 80.3 184.4 83.5 185.8 C86.7 187.2 90.6 188.4 95.0 189.2 C99.4 189.9 105.0 190.3 110.0 190.3 C115.0 190.3 120.6 189.9 125.0 189.2 C129.4 188.4 133.3 187.2 136.5 185.8 C139.7 184.4 141.9 182.7 144.0 181.0 C146.1 179.3 147.8 177.4 149.2 175.5 C150.6 173.6 151.8 171.6 152.7 169.5 C153.6 167.4 154.3 165.2 154.8 163.0 C155.3 160.8 155.4 158.4 155.5 156.0 C155.6 153.6 155.4 150.9 155.1 148.5 C154.8 146.1 154.2 143.8 153.6 141.5 C153.0 139.2 152.2 137.1 151.4 135.0 C150.6 132.9 149.9 131.0 149.0 129.0 C148.1 127.0 147.1 125.0 146.2 123.0 C145.3 121.0 144.3 119.0 143.5 117.0 C142.7 115.0 141.9 113.0 141.6 111.0 C141.3 109.0 141.2 107.0 141.5 105.0 C141.8 103.0 142.8 100.9 143.5 99.0 C144.2 97.1 145.3 95.5 146.0 93.5 C146.7 91.5 147.3 89.2 147.8 87.0 C148.3 84.8 148.8 82.4 149.0 80.0 C149.2 77.6 149.4 74.9 149.2 72.5 C149.0 70.1 148.5 67.8 148.0 65.5 C147.5 63.2 146.8 61.0 146.0 59.0 C145.2 57.0 144.4 55.2 143.5 53.5 C142.6 51.8 141.7 50.3 140.5 49.0 C139.3 47.7 138.0 46.4 136.5 45.5 C135.0 44.6 133.2 43.9 131.5 43.7 C129.8 43.5 128.3 43.7 126.5 44.2 C124.7 44.7 122.5 45.6 120.5 46.8 C118.5 48.0 116.2 49.8 114.5 51.5 C112.8 53.2 111.5 57.0 110.0 57.0 Z" fill={BELLY} stroke="none" />
+        {/* piedi */}
+        <ellipse cx="90" cy="195.5" rx="16.5" ry="7" fill={FEET} />
+        <ellipse cx="130" cy="195.5" rx="16.5" ry="7" fill={FEET} />
+      </g>
 
-      <Neck id={look.collo} />
-      <Face id={look.viso} />
-      {!(look.testa && BEHIND_HEAD.has(look.testa)) && <Head id={look.testa} />}
-      <ellipse cx="106" cy="90" rx="10" ry="24" fill={c.wing} />
-      <Flipper id={look.pinna} />
+      <g transform={BASE}>
+        {mood === 'sleepy' ? (
+          <g stroke={INK} strokeWidth="2.6" strokeLinecap="round" fill="none">
+            <path d="M84.5 76 q6 4.5 12 0" />
+            <path d="M123.5 76 q6 4.5 12 0" />
+          </g>
+        ) : mood === 'love' ? (
+          <g fill="#EC4F8A">
+            <path d="M90.5 81 l-8 -8 a4.6 4.6 0 0 1 8 -5.4 a4.6 4.6 0 0 1 8 5.4 z" />
+            <path d="M129.5 81 l-8 -8 a4.6 4.6 0 0 1 8 -5.4 a4.6 4.6 0 0 1 8 5.4 z" />
+          </g>
+        ) : (
+          <g>
+            <ellipse cx="90.5" cy="75" rx="5.4" ry="6.9" fill="#111" />
+            <ellipse cx="129.5" cy="75" rx="5.4" ry="6.9" fill="#111" />
+            <ellipse cx="92.3" cy="72.4" rx="1.9" ry="2.7" fill="#fff" transform="rotate(-15 92.3 72.4)" />
+            <ellipse cx="131.3" cy="72.4" rx="1.9" ry="2.7" fill="#fff" transform="rotate(-15 131.3 72.4)" />
+            {mood === 'sad' && <path d="M85.5 83 q-2.6 4.6 0 6.6 q2.6 -2 0 -6.6" fill="#7FC4F5" />}
+          </g>
+        )}
+      </g>
+
+      <g transform={SLOT_T.collo}>
+        <Tweak id={look.collo}>
+          <Neck id={look.collo} />
+        </Tweak>
+      </g>
+      {!beakOnTop && beak}
+      <g transform={beakOnTop ? SLOT_T.occhi : SLOT_T.becco}>
+        <Tweak id={look.viso}>
+          <Face id={look.viso} />
+        </Tweak>
+      </g>
+      {beakOnTop && beak}
+      {!(look.testa && BEHIND_HEAD.has(look.testa)) && (
+        <g transform={SLOT_T.testa}>
+          <Tweak id={look.testa}>
+            <Head id={look.testa} />
+          </Tweak>
+        </g>
+      )}
+      <g transform={SLOT_T.pinna}>
+        <Tweak id={look.pinna}>
+          <Flipper id={look.pinna} />
+        </Tweak>
+      </g>
       {/* Pinna sinistra: stessi oggetti, specchiati */}
       <g transform="translate(120 0) scale(-1 1)">
-        <Flipper id={look.pinnaSx} mirrored />
+        <g transform={SLOT_T.pinna}>
+          <Tweak id={look.pinnaSx}>
+            <Flipper id={look.pinnaSx} mirrored />
+          </Tweak>
+        </g>
       </g>
     </svg>
   );
