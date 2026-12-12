@@ -253,7 +253,7 @@ export default function SettingsPage() {
 
       <section className="p-5 rounded-3xl bg-white/85 border border-penguin-blue-soft space-y-3">
         <div className="flex items-start gap-3">
-          <img src="/penguin-pink.svg" alt="" className="w-10 h-10 shrink-0" />
+          <img src="/pengu-pink.svg" alt="" className="w-10 h-10 shrink-0" />
           <div className="flex-1">
             <h3 className="font-semibold">Prompt per LLM</h3>
             <p className="text-sm text-ink/60 mt-1">

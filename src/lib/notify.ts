@@ -35,7 +35,7 @@ export async function requestNotifications(): Promise<NotifyState> {
 
 export async function notify(title: string, body: string, tag?: string) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return false;
-  const options: NotificationOptions = { body, icon: '/pwa-192.png', badge: '/pwa-192.png', tag };
+  const options: NotificationOptions = { body, icon: '/pengu-192.png', badge: '/pengu-192.png', tag };
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
     if (reg) {

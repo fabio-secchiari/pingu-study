@@ -9,7 +9,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['penguin-blue.svg', 'penguin-pink.svg'],
+      includeAssets: ['pengu-blue.svg', 'pengu-pink.svg'],
       manifest: {
         name: 'Penguin Study',
         short_name: 'Penguin',
@@ -20,9 +20,11 @@ export default defineConfig({
         orientation: 'any',
         start_url: '/',
         icons: [
-          { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
-          { src: 'pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          // Nomi nuovi rispetto alle icone del pinguino di prima, così browser e
+          // sistema operativo non riusano quelle vecchie dalla cache
+          { src: 'pengu-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'pengu-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'pengu-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       workbox: {
