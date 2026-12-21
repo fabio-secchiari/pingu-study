@@ -8,6 +8,9 @@ import {
   STATUS_VALUES,
   TYPE_COLORS,
   TYPE_LABELS,
+  hasProof,
+  isExercise,
+  proofLabel,
   uid,
   type Item,
   type StudyStatus,
@@ -110,7 +113,7 @@ export default function ReviewPage() {
   const base = useMemo(
     () =>
       (all ?? []).filter(
-        (i) => (settings.chapters.length === 0 || settings.chapters.includes(i.chapterId)) && (!settings.proofOnly || i.needsProof)
+        (i) => (settings.chapters.length === 0 || settings.chapters.includes(i.chapterId)) && (!settings.proofOnly || hasProof(i))
       ),
     [all, settings.chapters, settings.proofOnly]
   );
@@ -406,7 +409,7 @@ export default function ReviewPage() {
               <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${TYPE_COLORS[current.type]}`}>
                 {TYPE_LABELS[current.type]}
               </span>
-              {current.needsProof && (
+              {hasProof(current) && (
                 <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
                   con dimostrazione
                 </span>
@@ -424,14 +427,16 @@ export default function ReviewPage() {
                 onClick={() => setRevealed(true)}
                 className="w-full py-10 rounded-2xl border-2 border-dashed border-penguin-blue-soft text-ink/50 hover:bg-penguin-blue-soft/30"
               >
-                Prova a ricordare… poi tocca per girare la carta (spazio)
+                {isExercise(current.type)
+                  ? 'Prova a risolverlo… poi tocca per vedere lo svolgimento (spazio)'
+                  : 'Prova a ricordare… poi tocca per girare la carta (spazio)'}
               </button>
             ) : (
               <div className="space-y-4">
                 {current.description && <Markdown>{current.description}</Markdown>}
                 {current.needsProof && (
                   <div className="p-4 rounded-2xl bg-penguin-pink-soft/60 border border-penguin-pink/40 space-y-3">
-                    <p className="text-sm font-semibold text-penguin-pink-dark">Dimostrazione</p>
+                    <p className="text-sm font-semibold text-penguin-pink-dark">{proofLabel(current.type)}</p>
                     {current.proofText ? <Markdown>{current.proofText}</Markdown> : null}
                     <ProofImages itemId={current.id} />
                   </div>

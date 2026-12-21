@@ -31,6 +31,8 @@ const CALLOUTS: [string, string][] = [
   ['definizione', 'Definizione'],
   ['dimostrazione', 'Dimostrazione'],
   ['esempio', 'Esempio'],
+  ['passo', 'Passo 1: impostare il problema'],
+  ['soluzione', 'Soluzione'],
   ['attenzione', 'Attenzione'],
 ];
 
@@ -178,6 +180,11 @@ export default function GuidePage() {
             <b>Cercare:</b> la barra in alto nella materia cerca in titoli, enunciati e dimostrazioni, anche senza
             accenti o comandi LaTeX (cercando "limite" trova anche <code>\lim</code>). Puoi ordinare in modo
             alfabetico o per data.
+          </li>
+          <li>
+            <b>Esercizi ✏️:</b> scegli il tipo "Esercizio": scrivi il testo, poi nella "Guida allo svolgimento" spieghi i
+            passi (come una dimostrazione) e puoi caricare le foto dei fogli o della lavagna. In ripasso prima provi a
+            risolverlo, poi giri la carta e vedi lo svolgimento.
           </li>
           <li>
             <b>Filtri:</b> per tipo (definizione, teorema…), per stato 🔴 da studiare · 🟡 ripassato · 🟢

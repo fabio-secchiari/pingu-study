@@ -11,7 +11,7 @@ const normalizeType = (v: unknown) => {
 
 const ItemTypeSchema = z.preprocess(
   normalizeType,
-  z.enum(['definizione', 'teorema', 'proprieta', 'corollario'])
+  z.enum(['definizione', 'teorema', 'proprieta', 'corollario', 'esercizio'])
 );
 
 /** Formato "leggero" pensato per l'output di un LLM. */

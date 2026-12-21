@@ -1,3 +1,4 @@
+import { serverNowFresh } from '../lib/serverTime';
 import { useEffect, useState } from 'react';
 import { useLiveQuery, useObservable } from 'dexie-react-hooks';
 import { db } from '../db';
@@ -129,7 +130,8 @@ export default function IglooPage() {
       fromUserId: me,
       fromName: mine?.name ?? 'Io',
       text: note.trim(),
-      createdAt: Date.now(),
+      // Ora del server, non del PC: se l'orologio è sballato i bigliettini restano in ordine
+      createdAt: await serverNowFresh(),
       readBy: [me],
       realmId: shared,
     });

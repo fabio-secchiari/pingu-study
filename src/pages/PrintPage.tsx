@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db';
-import { TYPE_LABELS, type ProofImage } from '../types';
+import { TYPE_LABELS, proofLabel, type ProofImage } from '../types';
 import Markdown from '../components/Markdown';
 import MathText from '../components/MathText';
 
@@ -57,7 +57,7 @@ export default function PrintPage() {
                 {it.description && <Markdown className="mt-1">{it.description}</Markdown>}
                 {it.needsProof && (it.proofText || images?.some((im) => im.itemId === it.id)) && (
                   <div className="mt-2 pl-3 border-l-2 border-penguin-pink">
-                    <p className="text-sm font-semibold italic">Dimostrazione</p>
+                    <p className="text-sm font-semibold italic">{proofLabel(it.type)}</p>
                     {it.proofText && <Markdown>{it.proofText}</Markdown>}
                     <Images images={(images ?? []).filter((im) => im.itemId === it.id)} />
                   </div>

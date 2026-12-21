@@ -7,6 +7,7 @@ import {
   TYPE_COLORS,
   TYPE_LABELS,
   TYPE_VALUES,
+  isExercise,
   uid,
   type Item,
   type ItemType,
@@ -30,12 +31,12 @@ interface Props {
   restored?: ItemDraft;
 }
 
-function BlobImage({ blob }: { blob: Blob }) {
+function BlobImage({ blob, alt }: { blob: Blob; alt: string }) {
   const url = useMemo(() => URL.createObjectURL(blob), [blob]);
   useEffect(() => () => URL.revokeObjectURL(url), [url]);
   return (
     <a href={url} target="_blank" rel="noreferrer">
-      <img src={url} alt="Foto della dimostrazione" className="w-full h-40 object-cover rounded-xl border" />
+      <img src={url} alt={alt} className="w-full h-40 object-cover rounded-xl border" />
     </a>
   );
 }
@@ -59,6 +60,7 @@ export default function ItemModal({ subjectId, subjectRealmId, chapterId, item, 
         ...realmPatch(subjectRealmId),
       }
   );
+  const exercise = isExercise(draft.type);
   const [proofText, setProofText] = useState(restored?.proofText ?? item?.proofText ?? '');
   const original = useMemo(() => JSON.stringify({ d: item ?? null, p: item?.proofText ?? '' }), [item]);
   const dirty = useMemo(() => {
@@ -144,7 +146,11 @@ export default function ItemModal({ subjectId, subjectRealmId, chapterId, item, 
           <div className="flex items-center gap-2 flex-wrap">
             <select
               value={draft.type}
-              onChange={(e) => setDraft({ ...draft, type: e.target.value as ItemType })}
+              onChange={(e) => {
+                const type = e.target.value as ItemType;
+                // Un esercizio ha sempre il suo svolgimento guidato
+                setDraft({ ...draft, type, needsProof: isExercise(type) ? true : draft.needsProof });
+              }}
               className={`px-3 py-2 rounded-xl border text-sm font-semibold ${TYPE_COLORS[draft.type]}`}
               aria-label="Tipo"
             >
@@ -186,7 +192,7 @@ export default function ItemModal({ subjectId, subjectRealmId, chapterId, item, 
             value={draft.title}
             onChange={(e) => setDraft({ ...draft, title: e.target.value })}
             onKeyDown={(e) => (e.metaKey || e.ctrlKey) && e.key === 'Enter' && save()}
-            placeholder="Titolo (es. Teorema di Weierstrass)"
+            placeholder={exercise ? 'Titolo (es. Studio di funzione con parametro)' : 'Titolo (es. Teorema di Weierstrass)'}
             aria-label="Titolo"
             className="w-full px-4 py-3 rounded-2xl bg-penguin-blue-soft/50 border border-penguin-blue-soft focus:outline-none focus:ring-2 focus:ring-penguin-blue font-semibold"
           />
@@ -194,12 +200,17 @@ export default function ItemModal({ subjectId, subjectRealmId, chapterId, item, 
           <MathEditor
             value={draft.description}
             onChange={(description) => setDraft((d) => ({ ...d, description }))}
-            placeholder="Enunciato / significato… (Invio = a capo, ⌘+Invio = salva)"
-            label="Descrizione"
+            placeholder={
+              exercise
+                ? 'Testo dell\'esercizio… (Invio = a capo, ⌘+Invio = salva)'
+                : 'Enunciato / significato… (Invio = a capo, ⌘+Invio = salva)'
+            }
+            label={exercise ? 'Testo dell\'esercizio' : 'Descrizione'}
             onSubmit={save}
             minHeight={140}
           />
 
+          {!exercise && (
           <label className="flex items-center gap-3 select-none cursor-pointer">
             <input
               type="checkbox"
@@ -209,21 +220,28 @@ export default function ItemModal({ subjectId, subjectRealmId, chapterId, item, 
             />
             <span className="text-sm">Serve studiarne la dimostrazione</span>
           </label>
+          )}
 
           {draft.needsProof && (
             <div className="space-y-3 p-4 rounded-2xl bg-penguin-pink-soft/60 border border-penguin-pink/50">
               <MathEditor
                 value={proofText}
                 onChange={setProofText}
-                placeholder="Dimostrazione…"
-                label="Dimostrazione"
+                placeholder={
+                  exercise
+                    ? 'Passo 1: cosa chiede l\'esercizio e che metodo usare…\nPasso 2: …\nRisultato: …'
+                    : 'Dimostrazione…'
+                }
+                label={exercise ? 'Guida allo svolgimento' : 'Dimostrazione'}
                 onSubmit={save}
                 tone="pink"
                 minHeight={160}
               />
 
               <div>
-                <label className="block text-sm font-medium mb-2">Foto della dimostrazione</label>
+                <label className="block text-sm font-medium mb-2">
+                  {exercise ? 'Foto dello svolgimento (fogli, lavagna, appunti…)' : 'Foto della dimostrazione'}
+                </label>
                 <input
                   type="file"
                   accept="image/*"
@@ -238,7 +256,7 @@ export default function ItemModal({ subjectId, subjectRealmId, chapterId, item, 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                   {images.map((img) => (
                     <div key={img.id} className="relative">
-                      <BlobImage blob={img.blob} />
+                      <BlobImage blob={img.blob} alt={exercise ? 'Foto dello svolgimento' : 'Foto della dimostrazione'} />
                       <button
                         onClick={() => db.proofImages.delete(img.id)}
                         className="absolute top-1 right-1 bg-white/90 rounded-full w-7 h-7 text-ink/70 hover:text-red-600"

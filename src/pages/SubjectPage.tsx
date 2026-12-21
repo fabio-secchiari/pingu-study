@@ -28,6 +28,7 @@ import {
   STATUS_VALUES,
   TYPE_COLORS,
   TYPE_LABELS,
+  hasProof,
   TYPE_VALUES,
   uid,
   type Chapter,
@@ -133,7 +134,7 @@ function ItemCard({
           <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${TYPE_COLORS[item.type]}`}>
             {TYPE_LABELS[item.type]}
           </span>
-          {item.needsProof && (
+          {hasProof(item) && (
             <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
               dimostrazione
             </span>
@@ -310,7 +311,7 @@ export default function SubjectPage() {
       (i) =>
         (filter === 'tutti' || i.type === filter) &&
         (statusFilter === 'tutti' || statusOf(i) === statusFilter) &&
-        (!proofOnly || i.needsProof) &&
+        (!proofOnly || hasProof(i)) &&
         matches(query, i.title, i.description, i.proofText)
     );
     const cmp: Record<SortMode, (a: Item, b: Item) => number> = {

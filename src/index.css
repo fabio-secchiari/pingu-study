@@ -66,6 +66,10 @@ body {
 .prose-penguin .callout-attenzione .callout-title, .prose-penguin .callout-warning .callout-title { color: #94640b; }
 .prose-penguin .callout-esempio, .prose-penguin .callout-tip { background: #e9f7f1; border-color: #bfe6d5; }
 .prose-penguin .callout-esempio .callout-title, .prose-penguin .callout-tip .callout-title { color: #24785a; }
+.prose-penguin .callout-esercizio, .prose-penguin .callout-svolgimento, .prose-penguin .callout-passo { background: #fff1e6; border-color: #f8d2b0; }
+.prose-penguin .callout-esercizio .callout-title, .prose-penguin .callout-svolgimento .callout-title, .prose-penguin .callout-passo .callout-title { color: #b45a14; }
+.prose-penguin .callout-soluzione { background: #e9f7f1; border-color: #bfe6d5; }
+.prose-penguin .callout-soluzione .callout-title { color: #24785a; }
 /* Anteprima compatta della descrizione (2 righe). Niente -webkit-line-clamp: su Safari/iPad
    il suo vecchio layout (-webkit-box) distribuisce male le parole e lascia buchi tra una e l'altra. */
 .compact-desc { display: block; max-height: 3.3em; overflow: hidden; text-align: left; word-spacing: normal;
