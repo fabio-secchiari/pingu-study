@@ -59,6 +59,10 @@ const CALLOUT_LABELS: Record<string, string> = {
   esempio: 'Esempio',
   osservazione: 'Osservazione',
   dimostrazione: 'Dimostrazione',
+  esercizio: 'Esercizio',
+  svolgimento: 'Svolgimento',
+  soluzione: 'Soluzione',
+  passo: 'Passo',
 };
 
 /** Callout stile Obsidian: `> [!teorema] Titolo opzionale` */

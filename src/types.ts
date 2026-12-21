@@ -1,4 +1,4 @@
-export const TYPE_VALUES = ['definizione', 'teorema', 'proprieta', 'corollario'] as const;
+export const TYPE_VALUES = ['definizione', 'teorema', 'proprieta', 'corollario', 'esercizio'] as const;
 export type ItemType = (typeof TYPE_VALUES)[number];
 
 export const TYPE_LABELS: Record<ItemType, string> = {
@@ -6,6 +6,7 @@ export const TYPE_LABELS: Record<ItemType, string> = {
   teorema: 'Teorema',
   proprieta: 'Proprietà',
   corollario: 'Corollario',
+  esercizio: 'Esercizio',
 };
 
 export const TYPE_COLORS: Record<ItemType, string> = {
@@ -13,7 +14,15 @@ export const TYPE_COLORS: Record<ItemType, string> = {
   teorema: 'bg-pink-100 text-pink-800 border-pink-300',
   proprieta: 'bg-purple-100 text-purple-800 border-purple-300',
   corollario: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+  esercizio: 'bg-orange-100 text-orange-800 border-orange-300',
 };
+
+/** Gli esercizi hanno uno svolgimento guidato al posto della dimostrazione. */
+export const isExercise = (t: ItemType) => t === 'esercizio';
+/** Nome della parte "nascosta" di un elemento: dimostrazione o svolgimento. */
+export const proofLabel = (t: ItemType) => (isExercise(t) ? 'Svolgimento' : 'Dimostrazione');
+/** Ha una dimostrazione vera (non uno svolgimento d'esercizio). */
+export const hasProof = (i: { type: ItemType; needsProof: boolean }) => i.needsProof && !isExercise(i.type);
 
 export const STATUS_VALUES = ['da-studiare', 'ripassato', 'padroneggiato'] as const;
 export type StudyStatus = (typeof STATUS_VALUES)[number];
