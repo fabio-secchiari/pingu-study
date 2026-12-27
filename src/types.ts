@@ -252,6 +252,14 @@ export const POSE_LIST = [
   { id: 'pensieroso', label: 'Pensieroso' },
   { id: 'indica', label: 'Indica' },
   { id: 'abbraccio', label: 'Abbraccio' },
+  { id: 'saltello', label: 'Saltello' },
+  { id: 'stiracchiata', label: 'Stiracchiata' },
+  { id: 'applauso', label: 'Applauso' },
+  { id: 'cuore', label: 'Mano sul cuore' },
+  { id: 'freddo', label: 'Che freddo' },
+  { id: 'militare', label: 'Presente!' },
+  { id: 'corsa', label: 'Corsa' },
+  { id: 'inchino', label: 'Inchino' },
 ] as const;
 export type PoseId = (typeof POSE_LIST)[number]['id'];
 
