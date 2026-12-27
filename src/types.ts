@@ -243,15 +243,15 @@ export type Cosmetics = Partial<Record<CosmeticSlot, CosmeticId>>;
 
 /** Pose del pinguino (gratis, si cambiano quando si vuole) */
 export const POSE_LIST = [
-  { id: 'normale', label: 'Normale', emoji: '🐧' },
-  { id: 'saluto', label: 'Saluto', emoji: '👋' },
-  { id: 'festa', label: 'Festa', emoji: '🙌' },
-  { id: 'ballo', label: 'Ballo', emoji: '💃' },
-  { id: 'seduto', label: 'Seduto', emoji: '🪑' },
-  { id: 'timido', label: 'Timido', emoji: '☺️' },
-  { id: 'pensieroso', label: 'Pensieroso', emoji: '🤔' },
-  { id: 'indica', label: 'Indica', emoji: '👉' },
-  { id: 'abbraccio', label: 'Abbraccio', emoji: '🤗' },
+  { id: 'normale', label: 'Normale' },
+  { id: 'saluto', label: 'Saluto' },
+  { id: 'festa', label: 'Festa' },
+  { id: 'ballo', label: 'Ballo' },
+  { id: 'seduto', label: 'Seduto' },
+  { id: 'timido', label: 'Timido' },
+  { id: 'pensieroso', label: 'Pensieroso' },
+  { id: 'indica', label: 'Indica' },
+  { id: 'abbraccio', label: 'Abbraccio' },
 ] as const;
 export type PoseId = (typeof POSE_LIST)[number]['id'];
 
