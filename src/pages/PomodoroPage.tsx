@@ -52,12 +52,12 @@ export default function PomodoroPage() {
         <div className="relative flex justify-center items-end gap-2">
           <Penguin
             color={mine?.color ?? (mode === 'work' ? 'blue' : 'pink')}
-            cosmetics={cosmeticsOf(mine)}
+            cosmetics={cosmeticsOf(mine)} pose={mine?.pose}
             mood={mode === 'break' ? 'sleepy' : together ? 'love' : 'happy'}
             className="w-24 h-28"
           />
           {partnerStudying && partner && (
-            <Penguin color={partner.color} cosmetics={cosmeticsOf(partner)} mood={together ? 'love' : 'happy'} className="w-20 h-24" />
+            <Penguin color={partner.color} cosmetics={cosmeticsOf(partner)} pose={partner.pose} mood={together ? 'love' : 'happy'} className="w-20 h-24" />
           )}
           {fishPop > 0 && (
             <span key={fishPop} className="anim-float absolute -top-2 text-3xl" style={{ animation: 'float-up 1.6s ease-out forwards' }}>

@@ -241,6 +241,20 @@ export interface CoinGift {
 }
 export type Cosmetics = Partial<Record<CosmeticSlot, CosmeticId>>;
 
+/** Pose del pinguino (gratis, si cambiano quando si vuole) */
+export const POSE_LIST = [
+  { id: 'normale', label: 'Normale', emoji: '🐧' },
+  { id: 'saluto', label: 'Saluto', emoji: '👋' },
+  { id: 'festa', label: 'Festa', emoji: '🙌' },
+  { id: 'ballo', label: 'Ballo', emoji: '💃' },
+  { id: 'seduto', label: 'Seduto', emoji: '🪑' },
+  { id: 'timido', label: 'Timido', emoji: '☺️' },
+  { id: 'pensieroso', label: 'Pensieroso', emoji: '🤔' },
+  { id: 'indica', label: 'Indica', emoji: '👉' },
+  { id: 'abbraccio', label: 'Abbraccio', emoji: '🤗' },
+] as const;
+export type PoseId = (typeof POSE_LIST)[number]['id'];
+
 /** Vecchio campo a scelta singola (versioni precedenti). */
 export type AccessoryId = 'none' | 'sciarpa' | 'occhiali' | 'cuffia' | 'fiocco' | 'corona' | 'tocco';
 
@@ -263,6 +277,8 @@ export interface Profile extends CloudFields {
   /** Vecchio campo (una sola scelta): usare `cosmetics` */
   accessory?: AccessoryId;
   cosmetics?: Cosmetics;
+  /** Posa scelta per il pinguino */
+  pose?: PoseId;
   /** Cosmetici a tempo comprati durante gli eventi */
   owned?: OwnedCosmetic[];
   /** Monete degli eventi regalate all'altra persona */
