@@ -85,9 +85,35 @@ interface PoseDef {
   frontL?: boolean;
   /** La pinna sinistra è nascosta dietro la schiena: niente oggetto in mano */
   hideL?: boolean;
+  /** Lo stesso per la pinna destra */
+  frontR?: boolean;
+  hideR?: boolean;
+  /** Salto: tutto il pinguino si alza ma l'ombra resta a terra (coordinate 120×140) */
+  lift?: number;
+  /** Schiacciato in altezza attorno ai piedi (inchino) */
+  squash?: number;
+  /** Espressione della posa, se non ne è chiesta un'altra */
+  mood?: 'sleepy' | 'love';
   shadow?: number;
   body?: boolean;
 }
+/**
+ * Pinna davanti al corpo che punta a (tx, ty): coordinate grandi, viste dal lato della pinna destra
+ * (per la sinistra si usa lo stesso punto specchiato). Restituisce angolo e lunghezza.
+ */
+function aim(tx: number, ty: number) {
+  const [bx, by] = [158, 130];
+  const a = (Math.atan2(ty - by, tx - bx) * 180) / Math.PI - 40;
+  return { a: a < 0 ? a + 360 : a, len: (Math.hypot(tx - bx, ty - by) - 8) / 64 };
+}
+const aimL = (x: number, y: number) => {
+  const { a, len } = aim(x, y);
+  return { l: a, ls: len, frontL: true, hideL: true };
+};
+const aimR = (x: number, y: number) => {
+  const { a, len } = aim(x, y);
+  return { r: a, rs: len, frontR: true, hideR: true };
+};
 const POSES: Record<PoseId, PoseDef> = {
   normale: { l: 0, r: 0, feet: STAND_FEET },
   saluto: { l: -84, ls: 0.82, r: 2, feet: STAND_FEET },
@@ -110,6 +136,27 @@ const POSES: Record<PoseId, PoseDef> = {
       [137, 186, 17, 12.5, -62],
     ],
   },
+  // Nelle pose qui sotto i punti con aimL/aimR sono dove arriva la punta della pinna davanti al corpo
+  saltello: {
+    l: -72, r: -72, ls: 0.78, rs: 0.78, lift: 9, shadow: 36,
+    feet: [
+      [92, 197, 15.5, 7, 18],
+      [128, 197, 15.5, 7, -18],
+    ],
+  },
+  stiracchiata: { l: -98, r: -98, ls: 1.12, rs: 1.12, mood: 'sleepy', feet: STAND_FEET },
+  applauso: { ...aimL(111, 104), ...aimR(111, 100), feet: STAND_FEET },
+  cuore: { ...aimL(118, 120), r: 2, mood: 'love', feet: STAND_FEET },
+  freddo: { ...aimL(90, 132), ...aimR(92, 124), feet: STAND_FEET },
+  militare: { ...aimL(133, 57), r: 2, feet: STAND_FEET },
+  corsa: {
+    l: -58, ls: 0.84, r: 28, tilt: -6, body: true,
+    feet: [
+      [92, 196, 16.5, 7, 0],
+      [136, 186, 16.5, 9.5, -38],
+    ],
+  },
+  inchino: { l: 34, hideL: true, ...aimR(104, 142), squash: 0.93, mood: 'sleepy', feet: STAND_FEET },
 };
 /** Spalla attorno a cui ruotano le pinne (coordinate grandi) */
 const SHOULDER = [140, 110] as const;
@@ -961,10 +1008,20 @@ function Flipper({ id, mirrored = false }: { id?: string; mirrored?: boolean }) 
 }
 
 /** Pinguino paffuto originale, con cosmetici combinabili. */
-export default function Penguin({ color = 'blue', cosmetics, accessory, mood = 'happy', pose, className, title }: Props) {
+export default function Penguin({ color = 'blue', cosmetics, accessory, mood: moodProp = 'happy', pose, className, title }: Props) {
   const c = PALETTE[color];
   const P = POSES[pose ?? 'normale'] ?? POSES.normale;
-  const whole = [P.dy ? `translate(0 ${P.dy})` : '', P.tilt ? `rotate(${P.tilt} 60 136)` : ''].join(' ').trim() || undefined;
+  // L'espressione della posa vale solo se non ne è stata chiesta un'altra (es. assonnato in pausa)
+  const mood = moodProp === 'happy' && P.mood ? P.mood : moodProp;
+  const whole =
+    [
+      P.dy ? `translate(0 ${P.dy})` : '',
+      P.lift ? `translate(0 ${-P.lift})` : '',
+      P.tilt ? `rotate(${P.tilt} 60 136)` : '',
+      P.squash ? `translate(0 ${136 * (1 - P.squash)}) scale(1 ${P.squash})` : '',
+    ]
+      .join(' ')
+      .trim() || undefined;
   const look = cosmetics ?? cosmeticsOf({ accessory });
   // Il becco va sopra occhiali e maschere, ma sotto naso rosso, baffi e barba
   const beakOnTop = !(look.viso && ON_BEAK.has(look.viso));
@@ -1001,9 +1058,9 @@ export default function Penguin({ color = 'blue', cosmetics, accessory, mood = '
       {/* pg-line: contorni sempre spessi 1px sullo schermo, così restano netti anche da piccolo */}
       <g transform={BASE} className="pg-line" stroke={c.line} strokeWidth="1" strokeLinejoin="round">
         {/* ombra e pinne (dietro al corpo) */}
-        <ellipse cx="110" cy="202.5" rx={P.shadow ?? 50} ry="4.5" fill={c.shadow} stroke="none" transform={P.body ? `rotate(${-(P.tilt ?? 0)} 110 202)` : undefined} />
+        <ellipse cx="110" cy="202.5" rx={P.shadow ?? 50} ry="4.5" fill={c.shadow} stroke="none" transform={P.body ? `rotate(${-(P.tilt ?? 0)} 110 202)` : P.lift ? `translate(0 ${P.lift / 0.75})` : undefined} />
         {!P.frontL && <FlipperShape side="l" angle={P.l} len={P.ls} fill={c.body} />}
-        <FlipperShape side="r" angle={P.r} len={P.rs} fill={c.body} />
+        {!P.frontR && <FlipperShape side="r" angle={P.r} len={P.rs} fill={c.body} />}
         {/* corpo */}
         <path d={BODY_D} fill={c.body} />
         {/* ciuffo (nascosto sotto i cappelli) */}
@@ -1049,9 +1106,10 @@ export default function Penguin({ color = 'blue', cosmetics, accessory, mood = '
         </Tweak>
       </g>
       {/* La pinna pensierosa passa davanti a sciarpe e collane */}
-      {P.frontL && (
+      {(P.frontL || P.frontR) && (
         <g transform={BASE} className="pg-line" stroke={c.line} strokeWidth="1" strokeLinejoin="round">
-          <FlipperShape side="l" angle={P.l} len={P.ls} front fill={c.body} />
+          {P.frontL && <FlipperShape side="l" angle={P.l} len={P.ls} front fill={c.body} />}
+          {P.frontR && <FlipperShape side="r" angle={P.r} len={P.rs} front fill={c.body} />}
         </g>
       )}
       {!beakOnTop && beak}
@@ -1069,13 +1127,15 @@ export default function Penguin({ color = 'blue', cosmetics, accessory, mood = '
         </g>
       )}
       {/* Gli oggetti in mano ruotano insieme alla pinna */}
-      <g transform={handT(P.r, P.rs, false, look.pinna)}>
-        <g transform={SLOT_T.pinna}>
-          <Tweak id={look.pinna}>
-            <Flipper id={look.pinna} />
-          </Tweak>
+      {!P.hideR && (
+        <g transform={handT(P.r, P.rs, false, look.pinna)}>
+          <g transform={SLOT_T.pinna}>
+            <Tweak id={look.pinna}>
+              <Flipper id={look.pinna} />
+            </Tweak>
+          </g>
         </g>
-      </g>
+      )}
       {/* Pinna sinistra: stessi oggetti, specchiati */}
       {!P.hideL && (
         <g transform="translate(120 0) scale(-1 1)">
