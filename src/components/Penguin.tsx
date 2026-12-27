@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type React from 'react';
 import { cosmeticsOf, type AccessoryId, type Cosmetics, type PoseId } from '../types';
 
@@ -94,7 +95,7 @@ const POSES: Record<PoseId, PoseDef> = {
   abbraccio: { l: -66, r: -66, ls: 0.8, rs: 0.8, feet: STAND_FEET },
   indica: { l: -54, ls: 0.86, r: 2, feet: STAND_FEET },
   timido: { l: 34, r: 2, feet: STAND_FEET, hideL: true },
-  pensieroso: { l: 184, ls: 0.72, r: 2, feet: STAND_FEET, frontL: true, hideL: true },
+  pensieroso: { l: 182, ls: 0.84, r: 2, feet: STAND_FEET, frontL: true, hideL: true },
   ballo: {
     l: -84, ls: 0.82, r: -14, tilt: 7, body: true,
     feet: [
@@ -115,7 +116,7 @@ const SHOULDER = [140, 110] as const;
 /** Alzata o davanti al corpo la pinna diventa una paletta a goccia (base larga, punta arrotondata) */
 const isPaddle = (angle: number) => angle < -30 || angle > 90;
 /** Da dove parte la paletta: ben dentro il corpo, così la base larga resta attaccata; davanti al corpo parte dal fianco */
-const paddleBase = (front: boolean) => (front ? [145, 125] : [132, 114]);
+const paddleBase = (front: boolean) => (front ? [158, 130] : [132, 114]);
 const paddleLen = (len: number) => 64 * len + 8;
 /** Punta della pinna (coordinate grandi) per angolo e lunghezza */
 function tipOf(angle: number, len = 1, front = false): [number, number] {
@@ -134,23 +135,80 @@ function tipOf(angle: number, len = 1, front = false): [number, number] {
  * Oggetti in mano: si spostano dove finisce la punta della pinna ma restano dritti
  * (una tazza o un palloncino non si capovolgono quando si alza la pinna).
  */
-const handT = (angle: number, len = 1, front = false) => {
+/**
+ * Impugnatura vera di alcuni oggetti (nel riquadro 120×140, con la pinna normale): con la pinna alzata
+ * quel punto va al centro della punta tonda, come se l'oggetto fosse stretto in mano.
+ */
+const GRIP: Record<string, [number, number]> = {
+  orologio: [109, 90.5], // il quadrante, sul polso
+  microfono: [104.2, 99.2], // metà manico
+  bacchetta: [110, 86.5], // la parte bassa del bastoncino
+  ombrello: [109, 86], // il manico sopra il gancio
+  trombetta: [106.6, 84.3], // l'imboccatura
+};
+/** Oggetti che girano insieme alla pinna (l'orologio sta sul polso) */
+const TURNS_WITH_FLIPPER = new Set(['orologio']);
+const handT = (angle: number, len = 1, front = false, id?: string) => {
   if (!angle && len === 1) return undefined;
+  const grip = id ? GRIP[id] : undefined;
+  if (grip && isPaddle(angle)) {
+    // centro della punta tonda: poco prima della punta, lungo la pinna
+    const [bx, by] = paddleBase(front);
+    const [tx, ty] = tipOf(angle, len, front);
+    const dd = Math.hypot(tx - bx, ty - by);
+    const hx = (tx - ((tx - bx) / dd) * 7) * 0.75 - 22.5;
+    const hy = (ty - ((ty - by) / dd) * 7) * 0.75 - 15;
+    const t = `translate(${(hx - grip[0]).toFixed(2)} ${(hy - grip[1]).toFixed(2)})`;
+    return TURNS_WITH_FLIPPER.has(id!) ? `${t} rotate(${angle} ${grip[0]} ${grip[1]})` : t;
+  }
   const [x, y] = tipOf(angle, len, front);
   return `translate(${((x - 189) * 0.75).toFixed(2)} ${((y - 151) * 0.75).toFixed(2)})`;
 };
+/** Sagoma del corpo (coordinate grandi) */
+const BODY_D = 'M110.0 27.5 C104.7 27.5 98.5 28.6 94.0 29.8 C89.5 31.1 86.1 33.0 83.0 35.0 C79.9 37.0 77.7 39.3 75.5 41.5 C73.3 43.7 71.5 45.8 70.0 48.0 C68.5 50.2 67.5 52.7 66.5 55.0 C65.5 57.3 64.8 59.7 64.3 62.0 C63.8 64.3 63.4 66.7 63.3 69.0 C63.1 71.3 63.2 73.7 63.4 76.0 C63.6 78.3 63.9 80.7 64.3 83.0 C64.7 85.3 65.1 87.8 65.8 90.0 C66.5 92.2 67.5 94.3 68.5 96.5 C69.5 98.7 71.4 100.6 71.5 103.0 C71.6 105.4 70.2 107.8 69.0 111.0 C67.8 114.2 65.9 118.2 64.5 122.0 C63.1 125.8 61.6 130.0 60.5 134.0 C59.4 138.0 58.3 142.3 57.8 146.0 C57.2 149.7 57.1 153.0 57.2 156.0 C57.3 159.0 57.7 161.5 58.3 164.0 C58.9 166.5 59.8 168.7 61.0 171.0 C62.2 173.3 63.8 175.8 65.5 178.0 C67.2 180.2 68.9 182.2 71.0 184.0 C73.1 185.8 75.3 187.5 78.0 188.8 C80.7 190.1 83.7 191.2 87.0 192.0 C90.3 192.8 94.2 193.3 98.0 193.6 C101.8 193.9 106.0 194.0 110.0 194.0 C114.0 194.0 118.2 193.9 122.0 193.6 C125.8 193.3 129.7 192.8 133.0 192.0 C136.3 191.2 139.3 190.1 142.0 188.8 C144.7 187.5 146.9 185.8 149.0 184.0 C151.1 182.2 152.8 180.2 154.5 178.0 C156.2 175.8 157.8 173.3 159.0 171.0 C160.2 168.7 161.1 166.5 161.7 164.0 C162.3 161.5 162.7 159.0 162.8 156.0 C162.9 153.0 162.8 149.7 162.2 146.0 C161.6 142.3 160.6 138.0 159.5 134.0 C158.4 130.0 156.9 125.8 155.5 122.0 C154.1 118.2 152.2 114.2 151.0 111.0 C149.8 107.8 148.4 105.4 148.5 103.0 C148.6 100.6 150.6 98.7 151.5 96.5 C152.4 94.3 153.5 92.2 154.2 90.0 C154.9 87.8 155.3 85.3 155.7 83.0 C156.1 80.7 156.4 78.3 156.6 76.0 C156.8 73.7 156.8 71.3 156.7 69.0 C156.5 66.7 156.2 64.3 155.7 62.0 C155.2 59.7 154.4 57.3 153.5 55.0 C152.6 52.7 151.5 50.2 150.0 48.0 C148.5 45.8 146.7 43.7 144.5 41.5 C142.3 39.3 140.1 37.0 137.0 35.0 C133.9 33.0 130.5 31.1 126.0 29.8 C121.5 28.6 115.3 27.5 110.0 27.5 Z';
 const FLIP_R = 'M148.0 103.0 C149.2 102.6 152.5 107.2 155.0 109.5 C157.5 111.8 160.4 114.2 163.0 116.5 C165.6 118.8 168.2 121.2 170.5 123.5 C172.8 125.8 175.0 128.2 177.0 130.5 C179.0 132.8 180.9 135.3 182.5 137.5 C184.1 139.7 185.7 141.7 186.8 143.5 C188.0 145.3 189.1 147.0 189.4 148.3 C189.7 149.7 189.5 150.9 188.8 151.6 C188.2 152.3 187.0 152.6 185.5 152.3 C184.0 152.0 182.0 150.6 180.0 149.6 C178.0 148.6 175.7 147.3 173.5 146.2 C171.3 145.1 169.1 143.9 167.0 143.0 C164.9 142.1 163.5 143.0 161.0 140.5 C158.5 138.0 154.2 132.8 152.0 128.0 C149.8 123.2 148.2 116.2 147.5 112.0 C146.8 107.8 146.8 103.4 148.0 103.0 Z';
 function FlipperShape({ side, angle, len = 1, front = false, fill }: { side: 'l' | 'r'; angle: number; len?: number; front?: boolean; fill: string }) {
+  const uid = useId();
   let shape;
   if (isPaddle(angle)) {
     const [x, y] = paddleBase(front);
     const L = paddleLen(len);
-    // Disegnata verso il basso e poi ruotata: base larga, punta tonda più stretta
-    // davanti al corpo è più sottile, se no copre tutta la pancia
-    const w = front ? 10 : 15;
-    const tw = front ? 7 : 9;
-    const d = `M${x - w} ${y} C${x - w} ${y + L * 0.55} ${x - tw} ${y + L} ${x} ${y + L} C${x + tw} ${y + L} ${x + w} ${y + L * 0.55} ${x + w} ${y} C${x + w} ${y - 8} ${x - w} ${y - 8} ${x - w} ${y} Z`;
-    shape = <path d={d} fill={fill} transform={`rotate(${angle - 50} ${x} ${y})`} />;
+    const rot = `rotate(${angle - 50} ${x} ${y})`;
+    if (front) {
+      // Davanti al corpo: nasce dal fianco (ritagliata con la sagoma del corpo) e il contorno compare
+      // solo più avanti, così non si vede dove inizia il braccio
+      const w = 8;
+      const tw = 6.5;
+      const d = `M${x - w} ${y} C${x - w} ${y + L * 0.55} ${x - tw} ${y + L} ${x} ${y + L} C${x + tw} ${y + L} ${x + w} ${y + L * 0.55} ${x + w} ${y} Z`;
+      shape = (
+        <g clipPath={`url(#${uid}c)`}>
+          <defs>
+            <clipPath id={`${uid}c`}>
+              <path d={BODY_D} />
+            </clipPath>
+          </defs>
+          <g transform={rot}>
+            <defs>
+              <linearGradient id={`${uid}g`} gradientUnits="userSpaceOnUse" x1={x} y1={y + L * 0.28} x2={x} y2={y + L * 0.55}>
+                <stop offset="0" stopColor="#000" />
+                <stop offset="1" stopColor="#fff" />
+              </linearGradient>
+              <mask id={`${uid}m`} maskUnits="userSpaceOnUse" x={x - 30} y={y - 30} width="60" height={L + 60}>
+                <rect x={x - 30} y={y - 30} width="60" height={L + 60} fill={`url(#${uid}g)`} />
+              </mask>
+            </defs>
+            <path d={d} fill={fill} stroke="none" />
+            <path d={d} fill="none" mask={`url(#${uid}m)`} />
+          </g>
+        </g>
+      );
+    } else {
+      // Disegnata verso il basso e poi ruotata: base larga, punta tonda più stretta
+      const w = 15;
+      const tw = 9;
+      const d = `M${x - w} ${y} C${x - w} ${y + L * 0.55} ${x - tw} ${y + L} ${x} ${y + L} C${x + tw} ${y + L} ${x + w} ${y + L * 0.55} ${x + w} ${y} C${x + w} ${y - 8} ${x - w} ${y - 8} ${x - w} ${y} Z`;
+      shape = <path d={d} fill={fill} transform={rot} />;
+    }
   } else {
     const [x, y] = SHOULDER;
     const t = [angle ? `rotate(${angle} ${x} ${y})` : '', len !== 1 ? `translate(${x} ${y}) scale(${len}) translate(${-x} ${-y})` : ''].join(' ').trim();
@@ -947,7 +1005,7 @@ export default function Penguin({ color = 'blue', cosmetics, accessory, mood = '
         {!P.frontL && <FlipperShape side="l" angle={P.l} len={P.ls} fill={c.body} />}
         <FlipperShape side="r" angle={P.r} len={P.rs} fill={c.body} />
         {/* corpo */}
-        <path d="M110.0 27.5 C104.7 27.5 98.5 28.6 94.0 29.8 C89.5 31.1 86.1 33.0 83.0 35.0 C79.9 37.0 77.7 39.3 75.5 41.5 C73.3 43.7 71.5 45.8 70.0 48.0 C68.5 50.2 67.5 52.7 66.5 55.0 C65.5 57.3 64.8 59.7 64.3 62.0 C63.8 64.3 63.4 66.7 63.3 69.0 C63.1 71.3 63.2 73.7 63.4 76.0 C63.6 78.3 63.9 80.7 64.3 83.0 C64.7 85.3 65.1 87.8 65.8 90.0 C66.5 92.2 67.5 94.3 68.5 96.5 C69.5 98.7 71.4 100.6 71.5 103.0 C71.6 105.4 70.2 107.8 69.0 111.0 C67.8 114.2 65.9 118.2 64.5 122.0 C63.1 125.8 61.6 130.0 60.5 134.0 C59.4 138.0 58.3 142.3 57.8 146.0 C57.2 149.7 57.1 153.0 57.2 156.0 C57.3 159.0 57.7 161.5 58.3 164.0 C58.9 166.5 59.8 168.7 61.0 171.0 C62.2 173.3 63.8 175.8 65.5 178.0 C67.2 180.2 68.9 182.2 71.0 184.0 C73.1 185.8 75.3 187.5 78.0 188.8 C80.7 190.1 83.7 191.2 87.0 192.0 C90.3 192.8 94.2 193.3 98.0 193.6 C101.8 193.9 106.0 194.0 110.0 194.0 C114.0 194.0 118.2 193.9 122.0 193.6 C125.8 193.3 129.7 192.8 133.0 192.0 C136.3 191.2 139.3 190.1 142.0 188.8 C144.7 187.5 146.9 185.8 149.0 184.0 C151.1 182.2 152.8 180.2 154.5 178.0 C156.2 175.8 157.8 173.3 159.0 171.0 C160.2 168.7 161.1 166.5 161.7 164.0 C162.3 161.5 162.7 159.0 162.8 156.0 C162.9 153.0 162.8 149.7 162.2 146.0 C161.6 142.3 160.6 138.0 159.5 134.0 C158.4 130.0 156.9 125.8 155.5 122.0 C154.1 118.2 152.2 114.2 151.0 111.0 C149.8 107.8 148.4 105.4 148.5 103.0 C148.6 100.6 150.6 98.7 151.5 96.5 C152.4 94.3 153.5 92.2 154.2 90.0 C154.9 87.8 155.3 85.3 155.7 83.0 C156.1 80.7 156.4 78.3 156.6 76.0 C156.8 73.7 156.8 71.3 156.7 69.0 C156.5 66.7 156.2 64.3 155.7 62.0 C155.2 59.7 154.4 57.3 153.5 55.0 C152.6 52.7 151.5 50.2 150.0 48.0 C148.5 45.8 146.7 43.7 144.5 41.5 C142.3 39.3 140.1 37.0 137.0 35.0 C133.9 33.0 130.5 31.1 126.0 29.8 C121.5 28.6 115.3 27.5 110.0 27.5 Z" fill={c.body} />
+        <path d={BODY_D} fill={c.body} />
         {/* ciuffo (nascosto sotto i cappelli) */}
         {!(look.testa && HIDES_TUFT.has(look.testa)) && (
           <>
@@ -1011,7 +1069,7 @@ export default function Penguin({ color = 'blue', cosmetics, accessory, mood = '
         </g>
       )}
       {/* Gli oggetti in mano ruotano insieme alla pinna */}
-      <g transform={handT(P.r, P.rs)}>
+      <g transform={handT(P.r, P.rs, false, look.pinna)}>
         <g transform={SLOT_T.pinna}>
           <Tweak id={look.pinna}>
             <Flipper id={look.pinna} />
@@ -1021,7 +1079,7 @@ export default function Penguin({ color = 'blue', cosmetics, accessory, mood = '
       {/* Pinna sinistra: stessi oggetti, specchiati */}
       {!P.hideL && (
         <g transform="translate(120 0) scale(-1 1)">
-          <g transform={handT(P.l, P.ls, P.frontL)}>
+          <g transform={handT(P.l, P.ls, P.frontL, look.pinnaSx)}>
             <g transform={SLOT_T.pinna}>
               <Tweak id={look.pinnaSx}>
                 <Flipper id={look.pinnaSx} mirrored />
