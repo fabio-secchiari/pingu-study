@@ -201,7 +201,8 @@ export default function IglooPage() {
             <StudyingBadge p={mine} subjectName={subjectName(mine?.studyingSubject)} />
             <Penguin
               color={mine?.color ?? 'blue'}
-              cosmetics={cosmeticsOf(mine)} pose={mine.pose}
+              cosmetics={cosmeticsOf(mine)}
+              pose={mine?.pose}
               mood={bothStudying ? 'love' : 'happy'}
               className="w-20 h-24 sm:w-28 sm:h-32"
               title={mine?.name ?? 'Tu'}
@@ -222,7 +223,8 @@ export default function IglooPage() {
                 <StudyingBadge p={partner} subjectName={subjectName(partner.studyingSubject)} />
                 <Penguin
                   color={partner.color}
-                  cosmetics={cosmeticsOf(partner)} pose={partner.pose}
+                  cosmetics={cosmeticsOf(partner)}
+                  pose={partner.pose}
                   mood={bothStudying ? 'love' : 'happy'}
                   className="w-20 h-24 sm:w-28 sm:h-32"
                   title={partner.name}
