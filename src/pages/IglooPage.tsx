@@ -344,7 +344,7 @@ export default function IglooPage() {
                   onClick={() => setSlot('posa')}
                   className={`px-3 py-1.5 rounded-full font-medium ${slot === 'posa' ? 'bg-white shadow-sm' : 'text-ink/60'}`}
                 >
-                  🕺 Posa
+                  Posa
                 </button>
                 {events.length > 0 && (
                   <button
@@ -371,7 +371,7 @@ export default function IglooPage() {
                       >
                         <Penguin color={mine.color} cosmetics={cosmeticsOf(mine)} pose={ps.id} className="w-12 h-14 mx-auto" />
                         <span className="block text-[11px] leading-tight mt-1">
-                          {ps.emoji} {ps.label}
+                          {ps.label}
                         </span>
                       </button>
                     );
