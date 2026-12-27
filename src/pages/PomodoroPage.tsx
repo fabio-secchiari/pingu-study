@@ -8,6 +8,8 @@ import { fmtMinutes } from '../components/StudyCalendar';
 import { fmtClock, usePomodoro } from '../lib/pomodoro';
 import StudyCalendar from '../components/StudyCalendar';
 import { activeEvents } from '../lib/events';
+import { useEffect, useState } from 'react';
+import { serverNow } from '../lib/serverTime';
 
 export default function PomodoroPage() {
   const pomo = usePomodoro();
@@ -23,6 +25,14 @@ export default function PomodoroPage() {
   const switchTo = pomo.switchTo;
   const setSubjectId = pomo.setSubjectId;
   const [mins, secs] = fmtClock(remaining).split(':');
+  // Quando il timer è fermo la pagina non si aggiorna da sola: rinfresca l'orario di fine ogni 20 secondi
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (running) return;
+    const t = setInterval(() => tick((n) => n + 1), 20_000);
+    return () => clearInterval(t);
+  }, [running]);
+  const endsAt = new Date(serverNow() + remaining * 1000).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
   const pct = 1 - remaining / total;
   const myFish = fishOf(sessions, me, igloo);
   const partnerStudying = !!partner?.studyingUntil && partner.studyingUntil > Date.now();
@@ -127,6 +137,9 @@ export default function PomodoroPage() {
           </div>
           <div className="text-xs text-ink/50 mt-2">
             {mode === 'work' ? 'Studio' : 'Pausa'}
+          </div>
+          <div className="text-xs text-ink/45 mt-0.5 tabular-nums" title="Calcolato con l'ora del server">
+            {running ? 'finisce' : 'finirebbe'} alle {endsAt}
           </div>
         </div>
       </div>
