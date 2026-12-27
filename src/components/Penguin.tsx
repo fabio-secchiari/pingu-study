@@ -1,5 +1,5 @@
 import type React from 'react';
-import { cosmeticsOf, type AccessoryId, type Cosmetics } from '../types';
+import { cosmeticsOf, type AccessoryId, type Cosmetics, type PoseId } from '../types';
 
 interface Props {
   color?: 'blue' | 'pink';
@@ -8,6 +8,8 @@ interface Props {
   /** Scorciatoia per un singolo accessorio (vecchio formato) */
   accessory?: AccessoryId;
   mood?: 'happy' | 'sleepy' | 'sad' | 'love';
+  /** Posa del pinguino (le pinne si muovono e gli oggetti in mano le seguono) */
+  pose?: PoseId;
   className?: string;
   title?: string;
 }
@@ -57,6 +59,105 @@ const ITEM_T: Record<string, string> = {
 };
 const Tweak = ({ id, children }: { id?: string; children: React.ReactNode }) =>
   id && ITEM_T[id] ? <g transform={ITEM_T[id]}>{children}</g> : <>{children}</>;
+
+/**
+ * Pose: angolo delle pinne (in gradi, negativo = verso l'alto) attorno alla spalla,
+ * piedi [cx, cy, rx, ry, rotazione] e inclinazione del corpo, tutto nelle coordinate grandi.
+ * "l" è la pinna a sinistra dello schermo, "r" quella a destra.
+ */
+const STAND_FEET: [number, number, number, number, number][] = [
+  [90, 195.5, 16.5, 7, 0],
+  [130, 195.5, 16.5, 7, 0],
+];
+interface PoseDef {
+  l: number;
+  r: number;
+  /** Lunghezza delle pinne (1 = normale): alzate sembrano più corte, come nei disegni */
+  ls?: number;
+  rs?: number;
+  feet: [number, number, number, number, number][];
+  /** Inclinazione del corpo (gradi, attorno ai piedi) */
+  tilt?: number;
+  /** Spostamento verticale di tutto il pinguino (coordinate 120×140) */
+  dy?: number;
+  /** La pinna sinistra passa davanti al corpo (posa pensierosa) */
+  frontL?: boolean;
+  /** La pinna sinistra è nascosta dietro la schiena: niente oggetto in mano */
+  hideL?: boolean;
+  shadow?: number;
+  body?: boolean;
+}
+const POSES: Record<PoseId, PoseDef> = {
+  normale: { l: 0, r: 0, feet: STAND_FEET },
+  saluto: { l: -84, ls: 0.82, r: 2, feet: STAND_FEET },
+  festa: { l: -80, r: -80, ls: 0.82, rs: 0.82, feet: STAND_FEET },
+  abbraccio: { l: -66, r: -66, ls: 0.8, rs: 0.8, feet: STAND_FEET },
+  indica: { l: -54, ls: 0.86, r: 2, feet: STAND_FEET },
+  timido: { l: 34, r: 2, feet: STAND_FEET, hideL: true },
+  pensieroso: { l: 184, ls: 0.72, r: 2, feet: STAND_FEET, frontL: true, hideL: true },
+  ballo: {
+    l: -84, ls: 0.82, r: -14, tilt: 7, body: true,
+    feet: [
+      [80, 186, 16.5, 9.5, 38],
+      [126, 197.5, 16.5, 7, 0],
+    ],
+  },
+  seduto: {
+    l: -6, r: -6, dy: 6, shadow: 58,
+    feet: [
+      [83, 186, 17, 12.5, 62],
+      [137, 186, 17, 12.5, -62],
+    ],
+  },
+};
+/** Spalla attorno a cui ruotano le pinne (coordinate grandi) */
+const SHOULDER = [140, 110] as const;
+/** Alzata o davanti al corpo la pinna diventa una paletta a goccia (base larga, punta arrotondata) */
+const isPaddle = (angle: number) => angle < -30 || angle > 90;
+/** Da dove parte la paletta: ben dentro il corpo, così la base larga resta attaccata; davanti al corpo parte dal fianco */
+const paddleBase = (front: boolean) => (front ? [145, 125] : [132, 114]);
+const paddleLen = (len: number) => 64 * len + 8;
+/** Punta della pinna (coordinate grandi) per angolo e lunghezza */
+function tipOf(angle: number, len = 1, front = false): [number, number] {
+  if (isPaddle(angle)) {
+    const [x, y] = paddleBase(front);
+    const a = ((angle + 40) * Math.PI) / 180;
+    const L = paddleLen(len);
+    return [x + L * Math.cos(a), y + L * Math.sin(a)];
+  }
+  const a = (angle * Math.PI) / 180;
+  const dx = 189 - SHOULDER[0];
+  const dy = 151 - SHOULDER[1];
+  return [SHOULDER[0] + len * (dx * Math.cos(a) - dy * Math.sin(a)), SHOULDER[1] + len * (dx * Math.sin(a) + dy * Math.cos(a))];
+}
+/**
+ * Oggetti in mano: si spostano dove finisce la punta della pinna ma restano dritti
+ * (una tazza o un palloncino non si capovolgono quando si alza la pinna).
+ */
+const handT = (angle: number, len = 1, front = false) => {
+  if (!angle && len === 1) return undefined;
+  const [x, y] = tipOf(angle, len, front);
+  return `translate(${((x - 189) * 0.75).toFixed(2)} ${((y - 151) * 0.75).toFixed(2)})`;
+};
+const FLIP_R = 'M148.0 103.0 C149.2 102.6 152.5 107.2 155.0 109.5 C157.5 111.8 160.4 114.2 163.0 116.5 C165.6 118.8 168.2 121.2 170.5 123.5 C172.8 125.8 175.0 128.2 177.0 130.5 C179.0 132.8 180.9 135.3 182.5 137.5 C184.1 139.7 185.7 141.7 186.8 143.5 C188.0 145.3 189.1 147.0 189.4 148.3 C189.7 149.7 189.5 150.9 188.8 151.6 C188.2 152.3 187.0 152.6 185.5 152.3 C184.0 152.0 182.0 150.6 180.0 149.6 C178.0 148.6 175.7 147.3 173.5 146.2 C171.3 145.1 169.1 143.9 167.0 143.0 C164.9 142.1 163.5 143.0 161.0 140.5 C158.5 138.0 154.2 132.8 152.0 128.0 C149.8 123.2 148.2 116.2 147.5 112.0 C146.8 107.8 146.8 103.4 148.0 103.0 Z';
+function FlipperShape({ side, angle, len = 1, front = false, fill }: { side: 'l' | 'r'; angle: number; len?: number; front?: boolean; fill: string }) {
+  let shape;
+  if (isPaddle(angle)) {
+    const [x, y] = paddleBase(front);
+    const L = paddleLen(len);
+    // Disegnata verso il basso e poi ruotata: base larga, punta tonda più stretta
+    // davanti al corpo è più sottile, se no copre tutta la pancia
+    const w = front ? 10 : 15;
+    const tw = front ? 7 : 9;
+    const d = `M${x - w} ${y} C${x - w} ${y + L * 0.55} ${x - tw} ${y + L} ${x} ${y + L} C${x + tw} ${y + L} ${x + w} ${y + L * 0.55} ${x + w} ${y} C${x + w} ${y - 8} ${x - w} ${y - 8} ${x - w} ${y} Z`;
+    shape = <path d={d} fill={fill} transform={`rotate(${angle - 50} ${x} ${y})`} />;
+  } else {
+    const [x, y] = SHOULDER;
+    const t = [angle ? `rotate(${angle} ${x} ${y})` : '', len !== 1 ? `translate(${x} ${y}) scale(${len}) translate(${-x} ${-y})` : ''].join(' ').trim();
+    shape = <path d={FLIP_R} fill={fill} transform={t || undefined} />;
+  }
+  return side === 'r' ? shape : <g transform="translate(220 0) scale(-1 1)">{shape}</g>;
+}
 
 const INK = '#1B2430';
 
@@ -802,8 +903,10 @@ function Flipper({ id, mirrored = false }: { id?: string; mirrored?: boolean }) 
 }
 
 /** Pinguino paffuto originale, con cosmetici combinabili. */
-export default function Penguin({ color = 'blue', cosmetics, accessory, mood = 'happy', className, title }: Props) {
+export default function Penguin({ color = 'blue', cosmetics, accessory, mood = 'happy', pose, className, title }: Props) {
   const c = PALETTE[color];
+  const P = POSES[pose ?? 'normale'] ?? POSES.normale;
+  const whole = [P.dy ? `translate(0 ${P.dy})` : '', P.tilt ? `rotate(${P.tilt} 60 136)` : ''].join(' ').trim() || undefined;
   const look = cosmetics ?? cosmeticsOf({ accessory });
   // Il becco va sopra occhiali e maschere, ma sotto naso rosso, baffi e barba
   const beakOnTop = !(look.viso && ON_BEAK.has(look.viso));
@@ -829,6 +932,7 @@ export default function Penguin({ color = 'blue', cosmetics, accessory, mood = '
       aria-hidden={title ? undefined : true}
     >
       {title && <title>{title}</title>}
+      <g transform={whole}>
       {look.testa && BEHIND_HEAD.has(look.testa) && (
         <g transform={SLOT_T.testa}>
           <Tweak id={look.testa}>
@@ -839,9 +943,9 @@ export default function Penguin({ color = 'blue', cosmetics, accessory, mood = '
       {/* pg-line: contorni sempre spessi 1px sullo schermo, così restano netti anche da piccolo */}
       <g transform={BASE} className="pg-line" stroke={c.line} strokeWidth="1" strokeLinejoin="round">
         {/* ombra e pinne (dietro al corpo) */}
-        <ellipse cx="110" cy="202.5" rx="50" ry="4.5" fill={c.shadow} stroke="none" />
-        <path d="M72.0 103.0 C70.8 102.6 67.5 107.2 65.0 109.5 C62.5 111.8 59.6 114.2 57.0 116.5 C54.4 118.8 51.8 121.2 49.5 123.5 C47.2 125.8 45.0 128.2 43.0 130.5 C41.0 132.8 39.1 135.3 37.5 137.5 C35.9 139.7 34.4 141.7 33.2 143.5 C32.1 145.3 30.9 147.0 30.6 148.3 C30.3 149.7 30.6 150.9 31.2 151.6 C31.8 152.3 33.0 152.6 34.5 152.3 C36.0 152.0 38.0 150.6 40.0 149.6 C42.0 148.6 44.3 147.3 46.5 146.2 C48.7 145.1 50.9 143.9 53.0 143.0 C55.1 142.1 56.5 143.0 59.0 140.5 C61.5 138.0 65.8 132.8 68.0 128.0 C70.2 123.2 71.8 116.2 72.5 112.0 C73.2 107.8 73.2 103.4 72.0 103.0 Z" fill={c.body} />
-        <path d="M148.0 103.0 C149.2 102.6 152.5 107.2 155.0 109.5 C157.5 111.8 160.4 114.2 163.0 116.5 C165.6 118.8 168.2 121.2 170.5 123.5 C172.8 125.8 175.0 128.2 177.0 130.5 C179.0 132.8 180.9 135.3 182.5 137.5 C184.1 139.7 185.7 141.7 186.8 143.5 C188.0 145.3 189.1 147.0 189.4 148.3 C189.7 149.7 189.5 150.9 188.8 151.6 C188.2 152.3 187.0 152.6 185.5 152.3 C184.0 152.0 182.0 150.6 180.0 149.6 C178.0 148.6 175.7 147.3 173.5 146.2 C171.3 145.1 169.1 143.9 167.0 143.0 C164.9 142.1 163.5 143.0 161.0 140.5 C158.5 138.0 154.2 132.8 152.0 128.0 C149.8 123.2 148.2 116.2 147.5 112.0 C146.8 107.8 146.8 103.4 148.0 103.0 Z" fill={c.body} />
+        <ellipse cx="110" cy="202.5" rx={P.shadow ?? 50} ry="4.5" fill={c.shadow} stroke="none" transform={P.body ? `rotate(${-(P.tilt ?? 0)} 110 202)` : undefined} />
+        {!P.frontL && <FlipperShape side="l" angle={P.l} len={P.ls} fill={c.body} />}
+        <FlipperShape side="r" angle={P.r} len={P.rs} fill={c.body} />
         {/* corpo */}
         <path d="M110.0 27.5 C104.7 27.5 98.5 28.6 94.0 29.8 C89.5 31.1 86.1 33.0 83.0 35.0 C79.9 37.0 77.7 39.3 75.5 41.5 C73.3 43.7 71.5 45.8 70.0 48.0 C68.5 50.2 67.5 52.7 66.5 55.0 C65.5 57.3 64.8 59.7 64.3 62.0 C63.8 64.3 63.4 66.7 63.3 69.0 C63.1 71.3 63.2 73.7 63.4 76.0 C63.6 78.3 63.9 80.7 64.3 83.0 C64.7 85.3 65.1 87.8 65.8 90.0 C66.5 92.2 67.5 94.3 68.5 96.5 C69.5 98.7 71.4 100.6 71.5 103.0 C71.6 105.4 70.2 107.8 69.0 111.0 C67.8 114.2 65.9 118.2 64.5 122.0 C63.1 125.8 61.6 130.0 60.5 134.0 C59.4 138.0 58.3 142.3 57.8 146.0 C57.2 149.7 57.1 153.0 57.2 156.0 C57.3 159.0 57.7 161.5 58.3 164.0 C58.9 166.5 59.8 168.7 61.0 171.0 C62.2 173.3 63.8 175.8 65.5 178.0 C67.2 180.2 68.9 182.2 71.0 184.0 C73.1 185.8 75.3 187.5 78.0 188.8 C80.7 190.1 83.7 191.2 87.0 192.0 C90.3 192.8 94.2 193.3 98.0 193.6 C101.8 193.9 106.0 194.0 110.0 194.0 C114.0 194.0 118.2 193.9 122.0 193.6 C125.8 193.3 129.7 192.8 133.0 192.0 C136.3 191.2 139.3 190.1 142.0 188.8 C144.7 187.5 146.9 185.8 149.0 184.0 C151.1 182.2 152.8 180.2 154.5 178.0 C156.2 175.8 157.8 173.3 159.0 171.0 C160.2 168.7 161.1 166.5 161.7 164.0 C162.3 161.5 162.7 159.0 162.8 156.0 C162.9 153.0 162.8 149.7 162.2 146.0 C161.6 142.3 160.6 138.0 159.5 134.0 C158.4 130.0 156.9 125.8 155.5 122.0 C154.1 118.2 152.2 114.2 151.0 111.0 C149.8 107.8 148.4 105.4 148.5 103.0 C148.6 100.6 150.6 98.7 151.5 96.5 C152.4 94.3 153.5 92.2 154.2 90.0 C154.9 87.8 155.3 85.3 155.7 83.0 C156.1 80.7 156.4 78.3 156.6 76.0 C156.8 73.7 156.8 71.3 156.7 69.0 C156.5 66.7 156.2 64.3 155.7 62.0 C155.2 59.7 154.4 57.3 153.5 55.0 C152.6 52.7 151.5 50.2 150.0 48.0 C148.5 45.8 146.7 43.7 144.5 41.5 C142.3 39.3 140.1 37.0 137.0 35.0 C133.9 33.0 130.5 31.1 126.0 29.8 C121.5 28.6 115.3 27.5 110.0 27.5 Z" fill={c.body} />
         {/* ciuffo (nascosto sotto i cappelli) */}
@@ -854,8 +958,9 @@ export default function Penguin({ color = 'blue', cosmetics, accessory, mood = '
         {/* muso e pancia */}
         <path d="M110.0 57.0 C108.5 57.0 107.2 53.2 105.5 51.5 C103.8 49.8 101.5 48.0 99.5 46.8 C97.5 45.6 95.3 44.7 93.5 44.2 C91.7 43.7 90.2 43.5 88.5 43.7 C86.8 43.9 85.0 44.6 83.5 45.5 C82.0 46.4 80.7 47.7 79.5 49.0 C78.3 50.3 77.4 51.8 76.5 53.5 C75.6 55.2 74.8 57.0 74.0 59.0 C73.2 61.0 72.5 63.2 72.0 65.5 C71.5 67.8 71.0 70.1 70.8 72.5 C70.6 74.9 70.8 77.6 71.0 80.0 C71.2 82.4 71.7 84.8 72.2 87.0 C72.7 89.2 73.3 91.5 74.0 93.5 C74.7 95.5 75.8 97.1 76.5 99.0 C77.2 100.9 78.2 103.0 78.5 105.0 C78.8 107.0 78.7 109.0 78.4 111.0 C78.1 113.0 77.3 115.0 76.5 117.0 C75.7 119.0 74.7 121.0 73.8 123.0 C72.9 125.0 71.9 127.0 71.0 129.0 C70.1 131.0 69.4 132.9 68.6 135.0 C67.8 137.1 67.0 139.2 66.4 141.5 C65.8 143.8 65.2 146.1 64.9 148.5 C64.6 150.9 64.5 153.6 64.5 156.0 C64.5 158.4 64.7 160.8 65.2 163.0 C65.7 165.2 66.4 167.4 67.3 169.5 C68.2 171.6 69.3 173.6 70.8 175.5 C72.2 177.4 73.9 179.3 76.0 181.0 C78.1 182.7 80.3 184.4 83.5 185.8 C86.7 187.2 90.6 188.4 95.0 189.2 C99.4 189.9 105.0 190.3 110.0 190.3 C115.0 190.3 120.6 189.9 125.0 189.2 C129.4 188.4 133.3 187.2 136.5 185.8 C139.7 184.4 141.9 182.7 144.0 181.0 C146.1 179.3 147.8 177.4 149.2 175.5 C150.6 173.6 151.8 171.6 152.7 169.5 C153.6 167.4 154.3 165.2 154.8 163.0 C155.3 160.8 155.4 158.4 155.5 156.0 C155.6 153.6 155.4 150.9 155.1 148.5 C154.8 146.1 154.2 143.8 153.6 141.5 C153.0 139.2 152.2 137.1 151.4 135.0 C150.6 132.9 149.9 131.0 149.0 129.0 C148.1 127.0 147.1 125.0 146.2 123.0 C145.3 121.0 144.3 119.0 143.5 117.0 C142.7 115.0 141.9 113.0 141.6 111.0 C141.3 109.0 141.2 107.0 141.5 105.0 C141.8 103.0 142.8 100.9 143.5 99.0 C144.2 97.1 145.3 95.5 146.0 93.5 C146.7 91.5 147.3 89.2 147.8 87.0 C148.3 84.8 148.8 82.4 149.0 80.0 C149.2 77.6 149.4 74.9 149.2 72.5 C149.0 70.1 148.5 67.8 148.0 65.5 C147.5 63.2 146.8 61.0 146.0 59.0 C145.2 57.0 144.4 55.2 143.5 53.5 C142.6 51.8 141.7 50.3 140.5 49.0 C139.3 47.7 138.0 46.4 136.5 45.5 C135.0 44.6 133.2 43.9 131.5 43.7 C129.8 43.5 128.3 43.7 126.5 44.2 C124.7 44.7 122.5 45.6 120.5 46.8 C118.5 48.0 116.2 49.8 114.5 51.5 C112.8 53.2 111.5 57.0 110.0 57.0 Z" fill={BELLY} stroke="none" />
         {/* piedi */}
-        <ellipse cx="90" cy="195.5" rx="16.5" ry="7" fill={FEET} />
-        <ellipse cx="130" cy="195.5" rx="16.5" ry="7" fill={FEET} />
+        {P.feet.map((f, i) => (
+          <ellipse key={i} cx={f[0]} cy={f[1]} rx={f[2]} ry={f[3]} transform={f[4] ? `rotate(${f[4]} ${f[0]} ${f[1]})` : undefined} fill={FEET} />
+        ))}
       </g>
 
       <g transform={BASE}>
@@ -885,6 +990,12 @@ export default function Penguin({ color = 'blue', cosmetics, accessory, mood = '
           <Neck id={look.collo} />
         </Tweak>
       </g>
+      {/* La pinna pensierosa passa davanti a sciarpe e collane */}
+      {P.frontL && (
+        <g transform={BASE} className="pg-line" stroke={c.line} strokeWidth="1" strokeLinejoin="round">
+          <FlipperShape side="l" angle={P.l} len={P.ls} front fill={c.body} />
+        </g>
+      )}
       {!beakOnTop && beak}
       <g transform={beakOnTop ? SLOT_T.occhi : SLOT_T.becco}>
         <Tweak id={look.viso}>
@@ -899,18 +1010,26 @@ export default function Penguin({ color = 'blue', cosmetics, accessory, mood = '
           </Tweak>
         </g>
       )}
-      <g transform={SLOT_T.pinna}>
-        <Tweak id={look.pinna}>
-          <Flipper id={look.pinna} />
-        </Tweak>
-      </g>
-      {/* Pinna sinistra: stessi oggetti, specchiati */}
-      <g transform="translate(120 0) scale(-1 1)">
+      {/* Gli oggetti in mano ruotano insieme alla pinna */}
+      <g transform={handT(P.r, P.rs)}>
         <g transform={SLOT_T.pinna}>
-          <Tweak id={look.pinnaSx}>
-            <Flipper id={look.pinnaSx} mirrored />
+          <Tweak id={look.pinna}>
+            <Flipper id={look.pinna} />
           </Tweak>
         </g>
+      </g>
+      {/* Pinna sinistra: stessi oggetti, specchiati */}
+      {!P.hideL && (
+        <g transform="translate(120 0) scale(-1 1)">
+          <g transform={handT(P.l, P.ls, P.frontL)}>
+            <g transform={SLOT_T.pinna}>
+              <Tweak id={look.pinnaSx}>
+                <Flipper id={look.pinnaSx} mirrored />
+              </Tweak>
+            </g>
+          </g>
+        </g>
+      )}
       </g>
     </svg>
   );

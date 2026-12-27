@@ -120,7 +120,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             </button>
             {user?.isLoggedIn ? (
               <Link to="/igloo" className="relative w-10 h-10 rounded-full bg-penguin-blue-soft flex items-center justify-center" title={user.email}>
-                <Penguin color={mine?.color ?? 'blue'} cosmetics={cosmeticsOf(mine)} className="w-7 h-8" />
+                <Penguin color={mine?.color ?? 'blue'} cosmetics={cosmeticsOf(mine)} pose={mine?.pose} className="w-7 h-8" />
                 <SyncDot />
               </Link>
             ) : (

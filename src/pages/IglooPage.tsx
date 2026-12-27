@@ -7,6 +7,7 @@ import {
   SEASONAL_COSMETICS,
   SLOT_LABELS,
   cosmeticsOf,
+  POSE_LIST,
   kindOfSlot,
   uid,
   type CosmeticSlot,
@@ -94,7 +95,7 @@ export default function IglooPage() {
   const [partnerEmail, setPartnerEmail] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
-  const [slot, setSlot] = useState<CosmeticSlot | 'evento'>('testa');
+  const [slot, setSlot] = useState<CosmeticSlot | 'evento' | 'posa'>('testa');
   const events = activeEvents();
 
   // Chi indossava già un cosmetico diventato "a tempo" (versioni prima degli eventi) se lo tiene
@@ -200,7 +201,7 @@ export default function IglooPage() {
             <StudyingBadge p={mine} subjectName={subjectName(mine?.studyingSubject)} />
             <Penguin
               color={mine?.color ?? 'blue'}
-              cosmetics={cosmeticsOf(mine)}
+              cosmetics={cosmeticsOf(mine)} pose={mine.pose}
               mood={bothStudying ? 'love' : 'happy'}
               className="w-20 h-24 sm:w-28 sm:h-32"
               title={mine?.name ?? 'Tu'}
@@ -221,7 +222,7 @@ export default function IglooPage() {
                 <StudyingBadge p={partner} subjectName={subjectName(partner.studyingSubject)} />
                 <Penguin
                   color={partner.color}
-                  cosmetics={cosmeticsOf(partner)}
+                  cosmetics={cosmeticsOf(partner)} pose={partner.pose}
                   mood={bothStudying ? 'love' : 'happy'}
                   className="w-20 h-24 sm:w-28 sm:h-32"
                   title={partner.name}
@@ -320,7 +321,7 @@ export default function IglooPage() {
                 ))}
               </div>
               <div className="flex items-center gap-3">
-                <Penguin color={mine.color} cosmetics={cosmeticsOf(mine)} className="w-16 h-20 shrink-0" />
+                <Penguin color={mine.color} cosmetics={cosmeticsOf(mine)} pose={mine.pose} className="w-16 h-20 shrink-0" />
                 <p className="text-xs text-ink/50">
                   Combina un cosmetico per ogni zona, e un oggetto diverso in ogni pinna. Si sbloccano con i pesciolini
                   (1 pomodoro = 1 🐟): ne hai <b>{myFish}</b>.
@@ -337,6 +338,12 @@ export default function IglooPage() {
                     {SLOT_LABELS[k]}
                   </button>
                 ))}
+                <button
+                  onClick={() => setSlot('posa')}
+                  className={`px-3 py-1.5 rounded-full font-medium ${slot === 'posa' ? 'bg-white shadow-sm' : 'text-ink/60'}`}
+                >
+                  🕺 Posa
+                </button>
                 {events.length > 0 && (
                   <button
                     onClick={() => setSlot('evento')}
@@ -348,6 +355,26 @@ export default function IglooPage() {
               </div>
               {slot === 'evento' ? (
                 <EventShop sessions={sessions} mine={mine} partner={partner} />
+              ) : slot === 'posa' ? (
+                <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                  {POSE_LIST.map((ps) => {
+                    const selected = (mine.pose ?? 'normale') === ps.id;
+                    return (
+                      <button
+                        key={ps.id}
+                        onClick={() => updateMine({ pose: ps.id === 'normale' ? undefined : ps.id })}
+                        className={`p-2 rounded-2xl border text-center ${
+                          selected ? 'border-penguin-blue bg-penguin-blue-soft' : 'border-ink/10 bg-white hover:bg-penguin-blue-soft/50'
+                        }`}
+                      >
+                        <Penguin color={mine.color} cosmetics={cosmeticsOf(mine)} pose={ps.id} className="w-12 h-14 mx-auto" />
+                        <span className="block text-[11px] leading-tight mt-1">
+                          {ps.emoji} {ps.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               ) : (
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                 {[
